@@ -68,6 +68,11 @@ jobs:
           --logger "console;verbosity=normal"
           --results-directory artifacts/test-results
 
+      # Runs a renamed copy of install.ps1 against stand-in exes; nothing real is installed.
+      - name: Test the installer
+        shell: pwsh
+        run: ./install.tests.ps1
+
       # The published exe is the only artifact CI can actually run, and a runner cannot
       # show a window — so --selftest exercises startup, native library resolution out of
       # the self-extracted bundle, and model discovery, then exits. That is the class of

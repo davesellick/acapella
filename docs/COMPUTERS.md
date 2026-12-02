@@ -45,7 +45,9 @@ fast-forward.
 3. **Install.** Windows: `windows\publish.ps1`, then `windows\install.ps1`, then read the
    version back as in step 1 and check it is the commit you meant. `install.ps1` only copies
    whatever is in that checkout's `windows\dist`, which git does not track, so on its own it
-   can quietly put an old build back. It also force-stops the app, so a dictation in progress
+   could quietly put an old build back, as it did on Sidgrove_9950x on 27/11/2026. Since
+   02/12/2026 it refuses a build older than the installed one unless given `-AllowOlder`; a
+   refusal means run `publish.ps1` first, not add the switch. It also force-stops the app, so a dictation in progress
    is lost: ask Dave first. Mac: `make install`.
 4. **Update its row** in the table.
 5. **Then think about the others.** Run `git log <build>..HEAD` from the oldest build in the

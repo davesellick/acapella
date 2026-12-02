@@ -11,10 +11,17 @@
   %LOCALAPPDATA% either way, the keyboard hook needs no elevation, and a per-user install
   never triggers UAC. Run with -Uninstall to remove everything but the model and history.
 
+  Refuses to replace a newer build with an older one. dist is not tracked by git, so a
+  checkout can hold a build weeks behind its code; on 27/11/2026 one from October was put
+  back that way and ran unnoticed for five days.
+
 .PARAMETER Uninstall
   Removes the program folder, the shortcut and the Apps entry. Keeps %LOCALAPPDATA%\Murmur.
+
+.PARAMETER AllowOlder
+  Installs dist even when it is older than the installed build.
 #>
-param([switch]$Uninstall)
+param([switch]$Uninstall, [switch]$AllowOlder)
 $ErrorActionPreference = 'Stop'
 
 $name      = 'Acapella'
@@ -27,6 +34,42 @@ $dist = Join-Path $PSScriptRoot 'dist'
 if (-not $Uninstall -and -not (Test-Path (Join-Path $dist 'Acapella.exe'))) {
     throw 'Extract the complete download first. Install.cmd, install.ps1 and dist must be in the same folder.'
 }
+
+# The commit a build was made from, or nothing for one that was not stamped.
+function Get-BuildCommit([string]$path) {
+    if ((Get-Item $path).VersionInfo.ProductVersion -match '\+([0-9a-f]{7,40})') { $Matches[1] }
+}
+
+# True when git here can say that $older comes before (or is) $newer.
+function Test-Ancestor([string]$older, [string]$newer) {
+    if (-not $older -or -not $newer -or -not (Get-Command git -ErrorAction SilentlyContinue)) { return $false }
+    # Windows PowerShell turns git's stderr into a terminating error under Stop.
+    $ErrorActionPreference = 'Continue'
+    & git -C $PSScriptRoot merge-base --is-ancestor $older $newer 2>$null | Out-Null
+    return $LASTEXITCODE -eq 0
+}
+
+# Commit order decides. Where it can't (a downloaded zip, a side branch, a commit this
+# checkout has never fetched) the time each exe was built does.
+function Test-OlderBuild([string]$candidate, [string]$current) {
+    $from = Get-BuildCommit $current
+    $to   = Get-BuildCommit $candidate
+    if ($from -and $from -eq $to)   { return $false }
+    if (Test-Ancestor $from $to)    { return $false }
+    if (Test-Ancestor $to $from)    { return $true }
+    return (Get-Item $candidate).LastWriteTime -lt (Get-Item $current).LastWriteTime
+}
+
+# Before anything is stopped or copied, so a refusal leaves the running app alone.
+$distExe = Join-Path $dist 'Acapella.exe'
+if (-not $Uninstall -and -not $AllowOlder -and (Test-Path $exe) -and (Test-OlderBuild $distExe $exe)) {
+    $describe = { param($p) "$((Get-Item $p).VersionInfo.ProductVersion), built $((Get-Item $p).LastWriteTime.ToString('dd/MM/yyyy HH:mm'))" }
+    throw ("The build in $dist is older than the one installed, so nothing was changed.`n" +
+           "  installed: $(& $describe $exe)`n" +
+           "  in dist:   $(& $describe $distExe)`n" +
+           "Run publish.ps1 (or update.ps1) to build the current code first, or add -AllowOlder to go back on purpose.")
+}
+
 Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
     Stop-Process -Id $_.Id -Force
     if (-not $_.WaitForExit(5000)) { throw 'Acapella did not exit. Quit it and retry installation.' }
