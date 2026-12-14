@@ -90,4 +90,17 @@ public sealed class CleanupGuardTests
     [InlineData("sounds good", "Sounds good, I will send it over to you first thing tomorrow morning", false)]
     public void Rewrites_are_rejected(string raw, string? cleaned, bool plausible) =>
         CleanupGuard.IsPlausible(raw, cleaned).ShouldBe(plausible);
+
+    [Theory]
+    [InlineData("I'm just going to say to\u2014I know you're asking", "I'm just going to say to, I know you're asking")]
+    [InlineData("the app \u2013 the new one \u2014 is live", "the app, the new one, is live")]
+    [InlineData("10\u201315 clients, 2025 \u2013 2026", "10-15 clients, 2025-2026")]
+    [InlineData("I was going to\u2014", "I was going to")]
+    [InlineData("I was going to \u2014. Never mind", "I was going to. Never mind")]
+    [InlineData("Wait,\u2014no", "Wait, no")]
+    [InlineData("Really? \u2014 yes", "Really? yes")]
+    [InlineData("\u2013 one\n\u2013 two", "- one\n- two")]
+    [InlineData("a follow-up, as said", "a follow-up, as said")]
+    public void Dashes_a_model_wrote_are_taken_out(string input, string expected) =>
+        TranscriptPolish.RemoveDashes(input).ShouldBe(expected);
 }

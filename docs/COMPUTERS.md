@@ -11,7 +11,7 @@ in the repo and reaches every computer with the code.
 
 | Computer | OS | App | Installed build | Updated |
 |---|---|---|---|---|
-| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | 046c5ff | 02/12/2026 |
+| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | dd15e7c | 14/12/2026 |
 | Sidgrove_Razer | Windows 11 | Windows app, not signed in to sync (its previous build, 3e7d572, predated sync) | 822f093 | 25/10/2026 |
 | Name not known yet: the other PC signed in to sync, seen pushing changes on 20/10/2026 | Windows | Windows app, signed in to sync | not known | not known |
 | Mac | macOS 26 | Mac app, no sync yet | not known | not known |
@@ -96,8 +96,8 @@ Remove an entry once every computer it names has had it.
   gemini-3.5-flash-lite` and `cloud transcription by scribe_v3_live`. If Scribe v3 hears Dave
   worse, put `scribe_v2_realtime` in `CloudTranscriptionModel` in `settings.json`.
 - **Claude does the clean-up when Gemini gives no answer (14/12/2026).**
-  Needed on: every Windows computer, Sidgrove_9950x included until its row shows a build from
-  after this date.
+  Needed on: every Windows computer. Done on Sidgrove_9950x (14/12/2026); still needed on the
+  others.
   Why: Google's monthly spend cap refused 31 of 182 clean-ups on Sidgrove_9950x on 14/12/2026
   and each was typed as spoken. Every computer signed in to sync uses the same Google project,
   so all of them are refused. The computer needs an Anthropic key: one signed in to sync gets
@@ -105,3 +105,8 @@ Remove an entry once every computer it names has had it.
   Settings, Clean-up. Nothing to repair.
   After installing: a refusal shows in the log as `gave no answer (...), so claude-haiku-5-5
   did it`.
+- **The app takes out any em or en dash the clean-up model writes (14/12/2026).**
+  Needed on: every Windows computer, Sidgrove_9950x included until its row shows a build later
+  than dd15e7c.
+  Why: the prompt forbids dashes and Gemini still writes one now and then, so the rule has to be
+  in each copy of the app. Nothing to repair.

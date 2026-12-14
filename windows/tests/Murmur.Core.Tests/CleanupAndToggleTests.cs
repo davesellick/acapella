@@ -313,7 +313,7 @@ public sealed class EngineCleanupAndToggleTests
         await using var engine = new DictationEngine(capture, hotkey, new FakeTranscriber("we should optimize the report, and then send it over"), injector, () => [])
         {
             AiCleanup = true,
-            Cleaner = new StubCleaner("We should optimize the report, and then send it over"),
+            Cleaner = new StubCleaner("We should optimize the report \u2014 and then send it over"),
             NoCommaBeforeAnd = true,
             BritishSpelling = true,
         };

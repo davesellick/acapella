@@ -191,6 +191,7 @@ internal static class QualityCommands
             : await cleaner.CleanAsync(forCleaner, CancellationToken.None).ConfigureAwait(false);
         if (cleaned is null) return null;
 
+        cleaned = TranscriptPolish.RemoveDashes(cleaned);
         if (settings.NoCommaBeforeAnd) cleaned = TranscriptPolish.RemoveCommaBeforeAnd(cleaned);
         if (settings.BritishSpelling) cleaned = BritishSpellings.Apply(cleaned);
         return TranscriptPolish.Apply(cleaned, settings.FullStops);

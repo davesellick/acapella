@@ -13,7 +13,7 @@ namespace Murmur.Core;
 /// </para>
 /// <para>Shared contract in spirit with the macOS <c>RuleBasedFormatter</c>.</para>
 /// </remarks>
-public static class TranscriptPolish
+public static partial class TranscriptPolish
 {
     /// <summary>
     /// Drops a trailing full stop when the transcript is a single sentence.
@@ -71,6 +71,42 @@ public static class TranscriptPolish
     /// </remarks>
     public static string RemoveCommaBeforeAnd(string text) =>
         System.Text.RegularExpressions.Regex.Replace(text, @",(\s+)(and)\b", "$1$2", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Takes out every em dash and en dash: a hyphen between numbers or at the start of a
+    /// line, nothing beside other punctuation or at the end of one, and a comma elsewhere.
+    /// </summary>
+    /// <remarks>
+    /// Only for what a clean-up model returned; the recognisers never write one. The prompt
+    /// and the user's own instructions both forbid dashes, and Gemini still writes one every
+    /// couple of days, nearly always where the speaker abandoned a sentence: "I'm just gonna
+    /// say to... I know you're asking" came back as "say to—I know" on 14/12/2026.
+    /// </remarks>
+    public static string RemoveDashes(string text)
+    {
+        if (!text.Contains('\u2014') && !text.Contains('\u2013')) return text;
+
+        text = DashBetweenDigits().Replace(text, "-");
+        text = DashOpeningLine().Replace(text, "$1- ");
+        text = DashAfterPunctuation().Replace(text, " ");
+        text = DashBeforePunctuation().Replace(text, string.Empty);
+        return Dash().Replace(text, ", ");
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<=\d)[ \t]*[\u2013\u2014][ \t]*(?=\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DashBetweenDigits();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(^|\n)[ \t]*[\u2013\u2014]+[ \t]*(?=\S)", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DashOpeningLine();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<=[,;:.?!])[ \t]*[\u2013\u2014]+[ \t]*(?=\w)", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DashAfterPunctuation();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[ \t]*[\u2013\u2014]+[ \t]*(?=[,;:.?!)""\u201D\r\n]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DashBeforePunctuation();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[ \t]*[\u2013\u2014]+[ \t]*", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex Dash();
 }
 
 /// <summary>
