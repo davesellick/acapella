@@ -277,4 +277,22 @@ public static class TranscriptCleaners
         ClaudeCleaner.Serves(model)
             ? new ClaudeCleaner(anthropicKey, model, customInstructions: customInstructions, vocabulary: vocabulary)
             : new GeminiCleaner(geminiKey, model, customInstructions: customInstructions, vocabulary: vocabulary);
+
+    /// <summary>
+    /// As <see cref="Create"/>, with Claude standing in whenever Gemini gives no answer. For
+    /// live dictation only: a comparison or a trial in Settings must show the model it names.
+    /// </summary>
+    /// <param name="model">The model id from Settings.</param>
+    /// <param name="geminiKey">Returns the Gemini key.</param>
+    /// <param name="anthropicKey">Returns the Anthropic key; with none, there is no backup and Gemini's own error stands.</param>
+    /// <param name="customInstructions">Returns the user's own instructions, or null.</param>
+    /// <param name="vocabulary">Returns the speaker's vocabulary.</param>
+    /// <param name="log">Told each time Claude does the work, and why.</param>
+    public static ITranscriptCleaner CreateWithBackup(string? model, Func<string?> geminiKey, Func<string?> anthropicKey, Func<string?>? customInstructions = null, Func<IReadOnlyList<string>>? vocabulary = null, Action<string>? log = null)
+    {
+        var chosen = Create(model, geminiKey, anthropicKey, customInstructions, vocabulary);
+        return chosen is ClaudeCleaner
+            ? chosen
+            : new BackupCleaner(chosen, new ClaudeCleaner(anthropicKey, customInstructions: customInstructions, vocabulary: vocabulary), log);
+    }
 }

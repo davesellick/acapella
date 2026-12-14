@@ -95,3 +95,13 @@ Remove an entry once every computer it names has had it.
   After installing: dictate once and check the log says `clean-up: Whole by
   gemini-3.5-flash-lite` and `cloud transcription by scribe_v3_live`. If Scribe v3 hears Dave
   worse, put `scribe_v2_realtime` in `CloudTranscriptionModel` in `settings.json`.
+- **Claude does the clean-up when Gemini gives no answer (14/12/2026).**
+  Needed on: every Windows computer, Sidgrove_9950x included until its row shows a build from
+  after this date.
+  Why: Google's monthly spend cap refused 31 of 182 clean-ups on Sidgrove_9950x on 14/12/2026
+  and each was typed as spoken. Every computer signed in to sync uses the same Google project,
+  so all of them are refused. The computer needs an Anthropic key: one signed in to sync gets
+  it from Sidgrove Intelligence, Sidgrove_Razer is not signed in and needs one typed into
+  Settings, Clean-up. Nothing to repair.
+  After installing: a refusal shows in the log as `gave no answer (...), so claude-haiku-5-5
+  did it`.

@@ -350,9 +350,10 @@ public sealed class Composition : IAsyncDisposable
     }
 
     private static ITranscriptCleaner NewCleaner(AppSettings settings, ApiKeys keys, DictionaryFile dictionary) =>
-        TranscriptCleaners.Create(settings.Data.GeminiModel, keys.Gemini, keys.Anthropic,
+        TranscriptCleaners.CreateWithBackup(settings.Data.GeminiModel, keys.Gemini, keys.Anthropic,
             customInstructions: () => settings.Data.CustomInstructions,
-            vocabulary: () => DictionaryCorrector.BiasPhrases(dictionary.Entries));
+            vocabulary: () => DictionaryCorrector.BiasPhrases(dictionary.Entries),
+            log: Log.Info);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

@@ -325,8 +325,8 @@ public sealed class SettingsView : UserControl
                 "An email gets short paragraphs with your greeting and sign-off on their own lines, a Slack or Teams message stays one message, a prompt to Claude or ChatGPT keeps file names and code as said. Your words stay yours. Apps it doesn't know are judged by Jev while you talk.",
                 _settings.Data.MatchStyleToApp, v => Save(_settings.Data with { MatchStyleToApp = v })),
             Panels.FieldRow("Gemini API key", "Leave it blank to use the key from Sidgrove Intelligence when this PC is signed in to sync, otherwise the GEMINI_API_KEY on this PC.", key),
-            Panels.FieldRow("Anthropic API key", "Only needed when the model below is a Claude one. Leave it blank to use the key from Sidgrove Intelligence when this PC is signed in to sync, otherwise the ANTHROPIC_API_KEY on this PC.", anthropicKey),
-            Panels.FieldRow("Model", $"{GeminiCleaner.DefaultModel} uses the Gemini key; {ClaudeCleaner.DefaultModel} uses the Anthropic key. The change applies to the next dictation.", model),
+            Panels.FieldRow("Anthropic API key", "Used when Gemini gives no answer, or for everything when the model below is a Claude one. Leave it blank to use the key from Sidgrove Intelligence when this PC is signed in to sync, otherwise the ANTHROPIC_API_KEY on this PC.", anthropicKey),
+            Panels.FieldRow("Model", $"{GeminiCleaner.DefaultModel} uses the Gemini key; {ClaudeCleaner.DefaultModel} uses the Anthropic key. If Gemini gives no answer, Claude does that dictation instead. The change applies to the next dictation.", model),
             Panels.FieldRow("Your own instructions", "Rules the clean-up follows on every dictation, in your own words.", custom),
             Panels.FieldRow(string.Empty, null, Panels.Column(Tokens.Space.Snug, test, result)));
     }
