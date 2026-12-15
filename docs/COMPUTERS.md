@@ -110,3 +110,10 @@ Remove an entry once every computer it names has had it.
   others.
   Why: the prompt forbids dashes and Gemini still writes one now and then, so the rule has to be
   in each copy of the app. Nothing to repair.
+- **A dictation only loses its opening capital when it carries on a sentence the last
+  dictation left open (15/12/2026).**
+  Needed on: every Windows computer, Sidgrove_9950x included until its row shows a build later
+  than 7a3744c.
+  Why: the old rule trusted the text before the cursor, which in Claude, Chrome and Slack is
+  often the page around an empty message box, and lower-cased 57 fresh starts in five days.
+  Nothing to repair.

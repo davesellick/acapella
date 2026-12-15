@@ -74,10 +74,35 @@ public sealed class CaretCaseTests
     }
 
     [Fact]
-    public async Task The_engine_types_a_lower_case_start_mid_sentence()
+    public async Task Text_before_the_caret_that_no_dictation_typed_never_drops_a_capital()
     {
+        // In a chat app the read can be the page around an empty message box (14/12/2026).
         var injector = new RecordingTextInjector { CaretText = "I was going to" };
-        (await DictateAsync("And then we left", injector)).ShouldBe(["and then we left"]);
+        (await DictateAsync("And then we left", injector)).ShouldBe(["And then we left"]);
+    }
+
+    [Fact]
+    public async Task Carrying_on_a_sentence_the_last_dictation_left_open_drops_the_capital()
+    {
+        var hotkey = new FakeHotkeySource();
+        var injector = new RecordingTextInjector { FocusTarget = "mail/body" };
+        var capture = FakeAudioCapture.Tone(0.6);
+        await using var engine = new DictationEngine(capture, hotkey, new FakeTranscriber("Obviously I'm using the", "Some of the ways we work."), injector, () => [])
+        {
+            FullStops = TrailingFullStop.Never,
+        };
+
+        hotkey.Press();
+        await Wait.UntilAsync(() => capture.Delivered);
+        hotkey.Release();
+        await Wait.UntilAsync(() => injector.Injected.Count == 1 && engine.State == DictationState.Idle);
+        injector.CaretText = "Obviously I'm using the";
+        hotkey.Press();
+        await Wait.UntilAsync(() => capture.Deliveries == 2);
+        hotkey.Release();
+        await Wait.UntilAsync(() => injector.Injected.Count == 2 && engine.State == DictationState.Idle);
+
+        injector.Injected.ShouldBe(["Obviously I'm using the", " some of the ways we work"]);
     }
 
     [Fact]

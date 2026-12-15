@@ -1580,7 +1580,13 @@ public sealed class DictationEngine : IAsyncDisposable
             // only has a say when there is no join.
             var typed = corrected;
             var caretNote = string.Empty;
-            if (prefix.Length == 0 && MatchCaseToCaret) (typed, caretNote) = await MatchCaseAsync(session, corrected).ConfigureAwait(false);
+            if (prefix == " " && MatchCaseToCaret && _lastDelivery is { } joinedTo)
+            {
+                // Carrying on a sentence the last dictation left open.
+                typed = CaretCase.Apply(corrected, joinedTo.Text);
+                if (!ReferenceEquals(typed, corrected)) caretNote = "; caret context: carried on the last dictation, capital dropped";
+            }
+            else if (prefix.Length == 0 && MatchCaseToCaret) caretNote = await CaretNoteAsync(session).ConfigureAwait(false);
 
             var insertionClock = System.Diagnostics.Stopwatch.StartNew();
             delivered = await _injector.InjectAsync(prefix + typed, CancellationToken.None).ConfigureAwait(false);
@@ -1673,33 +1679,30 @@ public sealed class DictationEngine : IAsyncDisposable
     }
 
     /// <summary>
-    /// <paramref name="text"/> with the capital taken off if the caret was mid-sentence when
-    /// recording began, and a log fragment saying what was known.
+    /// What the caret read found, for the log. It no longer changes the text.
     /// </summary>
     /// <remarks>
-    /// The read started at key-down and the user has since talked for a while, so it is
-    /// almost always finished; the small grace only matters for a very short dictation. A
-    /// read that has not answered, failed or found nothing leaves the text exactly as it was.
+    /// Until 15/12/2026 a capital was dropped whenever the text before the caret did not end
+    /// a sentence. In Claude, Chrome and Slack that read often comes from the page around an
+    /// empty message box, and with the closing full stop taken off its own dictations the
+    /// app then lower-cased 57 fresh starts in five days ("so this company sent me...").
+    /// Only a sentence the last dictation left open now drops a capital, at the join.
     /// </remarks>
-    private static async Task<(string Text, string Note)> MatchCaseAsync(Session session, string text)
+    private static async Task<string> CaretNoteAsync(Session session)
     {
-        if (session.CaretContext is not { } read) return (text, string.Empty);
+        if (session.CaretContext is not { } read) return string.Empty;
 
         try
         {
             if (!read.IsCompleted) await Task.WhenAny(read, Task.Delay(CaretGrace)).ConfigureAwait(false);
-            if (!read.IsCompletedSuccessfully) return (text, "; caret context: not ready");
-            if (read.Result is not { } before) return (text, "; caret context: unavailable in this app");
-
-            var typed = CaretCase.Apply(text, before);
-            return (typed, CaretCase.IsMidSentence(before)
-                ? (ReferenceEquals(typed, text) ? "; caret context: mid-sentence, capital kept" : "; caret context: mid-sentence, capital dropped")
-                : "; caret context: sentence start");
+            if (!read.IsCompletedSuccessfully) return "; caret context: not ready";
+            if (read.Result is not { } before) return "; caret context: unavailable in this app";
+            return CaretCase.IsMidSentence(before) ? "; caret context: mid-sentence by the read, capital kept" : "; caret context: sentence start";
         }
         catch (Exception e)
         {
             Log.Warn($"Caret context read failed: {e.Message}");
-            return (text, string.Empty);
+            return string.Empty;
         }
     }
 
