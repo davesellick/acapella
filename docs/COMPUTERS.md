@@ -11,7 +11,7 @@ in the repo and reaches every computer with the code.
 
 | Computer | OS | App | Installed build | Updated |
 |---|---|---|---|---|
-| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | 7a3744c | 14/12/2026 |
+| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | edd8e57 | 15/12/2026 |
 | Sidgrove_Razer | Windows 11 | Windows app, not signed in to sync (its previous build, 3e7d572, predated sync) | 822f093 | 25/10/2026 |
 | Name not known yet: the other PC signed in to sync, seen pushing changes on 20/10/2026 | Windows | Windows app, signed in to sync | not known | not known |
 | Mac | macOS 26 | Mac app, no sync yet | not known | not known |
@@ -112,8 +112,7 @@ Remove an entry once every computer it names has had it.
   in each copy of the app. Nothing to repair.
 - **A dictation only loses its opening capital when it carries on a sentence the last
   dictation left open (15/12/2026).**
-  Needed on: every Windows computer, Sidgrove_9950x included until its row shows a build later
-  than 7a3744c.
+  Needed on: every Windows computer. Done on Sidgrove_9950x; still needed on the others.
   Why: the old rule trusted the text before the cursor, which in Claude, Chrome and Slack is
   often the page around an empty message box, and lower-cased 57 fresh starts in five days.
   Nothing to repair.
