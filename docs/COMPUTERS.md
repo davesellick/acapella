@@ -11,7 +11,7 @@ in the repo and reaches every computer with the code.
 
 | Computer | OS | App | Installed build | Updated |
 |---|---|---|---|---|
-| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | 500ab05 | 16/12/2026 |
+| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | bbed125 | 16/12/2026 |
 | Sidgrove_Razer | Windows 11 | Windows app, not signed in to sync (its previous build, 3e7d572, predated sync) | 822f093 | 25/10/2026 |
 | Name not known yet: the other PC signed in to sync, seen pushing changes on 20/10/2026 | Windows | Windows app, signed in to sync | not known | not known |
 | Mac | macOS 26 | Mac app, no sync yet | not known | not known |
@@ -123,3 +123,5 @@ Remove an entry once every computer it names has had it.
   back, so everything came out as short sentences. The fix is in each copy of the app; the
   rule about full stops in the synced custom instructions did not cure it on its own. Nothing
   to repair.
+  Take bbed125 or later: 500ab05 on its own joins a broken-off start to its restart with a
+  hyphen, which bbed125 stops.
