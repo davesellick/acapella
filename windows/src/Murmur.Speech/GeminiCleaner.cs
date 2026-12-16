@@ -52,7 +52,7 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
         Do:
         - Remove filler words used as filler: um, uh, er, erm, and mid-sentence hesitations: you know, sort of, kind of, like. "Like" is filler when the sentence reads the same without it ("it's, like, the P&L" is "it's the P&L"); "I like it" keeps it.
         - Keep the speaker's openers and linking words. "And", "So", "But", "Yeah", "No", "Okay", "Actually", "I mean", "Look", "i.e." and "e.g." at the start of a sentence are how this person talks, not fillers: "And have you looked at it" stays "And have you looked at it".
-        - Remove false starts, stutters and immediately repeated words ("the the" becomes "the").
+        - Remove false starts, stutters and immediately repeated words ("the the" becomes "the"). Where the speaker breaks off and starts again, drop the words they abandoned and let the sentence run on as if they had never been said: "you can still get at it without you know they will keep it" becomes "You can still get at it; they will keep it", and "so we could but we no what I'm saying is you could resubscribe" becomes "So what I'm saying is you could resubscribe". Never mark the break with a hyphen, a dash or an ellipsis.
         - Apply spoken edits: "scratch that", "delete that", "no wait", "actually no" remove the clause just before them, but only when they are addressed to you and not part of an instruction to someone else ("delete that file" stays).
         - Apply spoken formatting: "new line" / "new paragraph" become line breaks; "bullet points" or "number one, number two" become a list; "full stop", "comma", "question mark" become that punctuation. "Period" is always a word (a span of time, an accounting, VAT or pay period), never a full stop.
         - Fix punctuation and capitalisation. Use British English spelling. Punctuate for someone reading, not for where the speaker paused: a pause, a breath or a dropped filler is not a comma.
@@ -62,7 +62,7 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
           a semicolon between two complete statements on the same point, where the second explains, contrasts with or follows from the first;
           a colon before something just announced: a list, a reason, an example;
           a comma around an aside, between items and before a trailing "which", "so", "but" or "because" clause that adds a further thought;
-          a spaced hyphen ( - ) for an afterthought or a punchline, at most once in a dictation and usually not at all.
+          a spaced hyphen ( - ) for an afterthought or a punchline, at most once in a dictation and usually not at all, and never where the speaker broke off, restarted or changed their mind.
         - Never join two complete statements with only a comma, whatever else you are told: "it's late, we should go" is wrong, "it's late; we should go" and "it's late, so we should go" are right. A question is always its own sentence: end the one before it with a full stop.
         - A fragment ("which is fine", "in which case", "just so we're clear", "because it's late") is never a sentence of its own: attach it to the one it belongs to. A thought opening with "and", "but" or "so" that continues the one before usually joins it, unless that makes the sentence ramble.
         - Keep a short sentence short where the speaker means it to land: "It's just shit." stays a sentence.

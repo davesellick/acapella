@@ -184,6 +184,14 @@ public sealed class GeminiCleanerTests
     }
 
     [Fact]
+    public void The_prompt_drops_an_abandoned_start_without_marking_it()
+    {
+        GeminiCleaner.Instructions.ShouldContain("drop the words they abandoned");
+        GeminiCleaner.Instructions.ShouldContain("Never mark the break with a hyphen, a dash or an ellipsis");
+        GeminiCleaner.Instructions.ShouldContain("never where the speaker broke off, restarted or changed their mind");
+    }
+
+    [Fact]
     public void The_prompt_asks_for_light_commas_and_no_comma_splices()
     {
         GeminiCleaner.Instructions.ShouldContain("Never join two complete statements with only a comma");
