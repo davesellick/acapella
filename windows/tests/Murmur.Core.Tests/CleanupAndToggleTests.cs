@@ -154,10 +154,39 @@ public sealed class GeminiCleanerTests
         server.LastBody.ShouldContain("and then the tail");
     }
 
+    [Theory]
+    [InlineData("It's odd. Which is fine. But we paid it.", "It's odd which is fine but we paid it.")]
+    [InlineData("Is it late? We should go. Okay.", "Is it late? We should go okay.")]
+    [InlineData("I was going to... The other one is fine.", "I was going to the other one is fine.")]
+    [InlineData("It's done. Khaled has it. HubSpot too. I think so.", "It's done Khaled has it HubSpot too I think so.")]
+    [InlineData("It was 3.5 at 10 a.m. The rest, i.e. Dr. Smith, uses package.json.", "It was 3.5 at 10 a.m. The rest, i.e. Dr. Smith, uses package.json.")]
+    [InlineData("One sentence.", "One sentence.")]
+    public void The_recognisers_pause_stops_go_but_questions_names_and_abbreviations_stay(string heard, string sent) =>
+        GeminiCleaner.WithoutPauseStops(heard).ShouldBe(sent);
+
+    [Fact]
+    public async Task Neither_reading_is_sent_with_its_pause_stops()
+    {
+        var server = new FakeGemini(reply: "x");
+        using var cleaner = Build(server);
+
+        await cleaner.CleanTwoReadingsAsync("I know it. The rest is new.", "I know it. The rest is knew.", CancellationToken.None);
+
+        server.LastBody.ShouldContain("I know it the rest is new.");
+        server.LastBody.ShouldContain("I know it the rest is knew.");
+    }
+
+    [Fact]
+    public void The_prompt_lets_the_model_decide_where_sentences_end()
+    {
+        GeminiCleaner.Instructions.ShouldContain("Where each sentence ends is for you to decide");
+        GeminiCleaner.Instructions.ShouldNotContain("Every sentence in, one sentence out");
+    }
+
     [Fact]
     public void The_prompt_asks_for_light_commas_and_no_comma_splices()
     {
-        GeminiCleaner.Instructions.ShouldContain("Never join two complete sentences with only a comma");
+        GeminiCleaner.Instructions.ShouldContain("Never join two complete statements with only a comma");
         GeminiCleaner.Instructions.ShouldNotContain("I think that's fine, let's go with it");
     }
 

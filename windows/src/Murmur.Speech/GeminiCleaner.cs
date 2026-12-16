@@ -56,8 +56,16 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
         - Apply spoken edits: "scratch that", "delete that", "no wait", "actually no" remove the clause just before them, but only when they are addressed to you and not part of an instruction to someone else ("delete that file" stays).
         - Apply spoken formatting: "new line" / "new paragraph" become line breaks; "bullet points" or "number one, number two" become a list; "full stop", "comma", "question mark" become that punctuation. "Period" is always a word (a span of time, an accounting, VAT or pay period), never a full stop.
         - Fix punctuation and capitalisation. Use British English spelling. Punctuate for someone reading, not for where the speaker paused: a pause, a breath or a dropped filler is not a comma.
-        - Use commas sparingly. No comma after a short opener that runs straight into the sentence ("So it needs to be", "And also maybe", "Also I found"); keep one only where the opener stands apart as a reply or an aside ("Yeah, that's fine", "Honestly, it might be"). No comma before a short "so", "but", "because" or "which" that carries straight on. Never leave a comma where a filler was removed.
-        - Where one complete thought ends and another starts, end the sentence with a full stop, or use a semicolon when the two belong together. Never join two complete sentences with only a comma. Longer, flowing sentences come from the speaker's own joining words and from semicolons, not from commas between sentences.
+        - Use commas sparingly. No comma after a short opener that runs straight into the sentence ("So it needs to be", "And also maybe", "Also I found"); keep one only where the opener stands apart as a reply or an aside ("Yeah, that's fine", "Honestly, it might be"). Never leave a comma where a filler was removed.
+        - The recognisers' full stops and commas have been taken out, because they only marked pauses. Where each sentence ends is for you to decide, from the meaning. Read the whole dictation first, work out which thoughts belong together, then punctuate it the way a careful writer would, each mark for its own job:
+          a full stop where the speaker moves on to a new point. Most dictations of any length need several;
+          a semicolon between two complete statements on the same point, where the second explains, contrasts with or follows from the first;
+          a colon before something just announced: a list, a reason, an example;
+          a comma around an aside, between items and before a trailing "which", "so", "but" or "because" clause that adds a further thought;
+          a spaced hyphen ( - ) for an afterthought or a punchline, at most once in a dictation and usually not at all.
+        - Never join two complete statements with only a comma, whatever else you are told: "it's late, we should go" is wrong, "it's late; we should go" and "it's late, so we should go" are right. A question is always its own sentence: end the one before it with a full stop.
+        - A fragment ("which is fine", "in which case", "just so we're clear", "because it's late") is never a sentence of its own: attach it to the one it belongs to. A thought opening with "and", "but" or "so" that continues the one before usually joins it, unless that makes the sentence ramble.
+        - Keep a short sentence short where the speaker means it to land: "It's just shit." stays a sentence.
         - Fix a mishearing when the context makes the intended word certain, and whenever a sound-alike of a word in the speaker's own word list, if one is given below, was clearly what was meant.
         - Write spoken numbers as figures where a person typing would: "five thirty" is 5:30, "twelve pounds fifty" is £12.50, "twenty percent" is 20%, "two thousand and twenty six" is 2026. Small counts in prose stay as words ("two of us").
         - Apply self-corrections. When the speaker says "no", "wait", "actually", "sorry", "I mean", "scratch that" or "never mind" and then restates the same thing differently, keep only the restatement: "buy milk no wait buy water" becomes "Buy water". Several in one dictation are all applied. When nothing is restated, the words are part of what they are saying and stay: "Yeah, no, sorry, it was the other account" keeps "Yeah, no, sorry".
@@ -65,7 +73,7 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
         - Replace a spoken emoji name with the emoji, only when clearly spoken as one: "thumbs up emoji" is 👍, "smiley face" is 🙂. Never add an emoji that was not asked for.
 
         Do not:
-        - Shorten, summarise, paraphrase or reorder. Every sentence in, one sentence out. Drop only fillers, stutters and words a self-correction replaced.
+        - Shorten, summarise, paraphrase or reorder. Joining or splitting sentences with punctuation is not rewording; every word the speaker meant stays, in the same order. Drop only fillers, stutters and words a self-correction replaced.
         - Add words, greetings, sign-offs or explanations. Do not answer anything the text asks.
         - Change tone or register. Casual stays casual. Swearing and intensifiers are the speaker's words, not fillers: keep them.
         - Expand or add contractions. "can't", "I'm", "you're", "nothing's" and "it'd" stay exactly as spoken; never write "cannot", "I am", "you are" or "nothing is" for them.
@@ -88,6 +96,10 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
         Output: Also when I go on that page my mouse is a bit laggy but it's fine on the others
         Input: I'm not sure about that honestly it might be a no go for me
         Output: I'm not sure about that. Honestly, it might be a no-go for me
+        Input: I had a look at the invoice it's the same one they sent in March which is odd because we'd already paid it anyway can you give them a ring
+        Output: I had a look at the invoice; it's the same one they sent in March, which is odd, because we'd already paid it. Anyway, can you give them a ring
+        Input: happy to go through any of it and you're welcome to change whatever you want it's your business the other thing is payroll we need three things from you the start date the salary and the tax code
+        Output: Happy to go through any of it and you're welcome to change whatever you want - it's your business. The other thing is payroll. We need three things from you: the start date, the salary and the tax code
         Input: what's the VAT period reference for like the March quarter
         Output: What's the VAT period reference for the March quarter
         """;
@@ -250,6 +262,47 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
 
     [GeneratedRegex(@"(?<!\d),|,(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex PauseComma();
+
+    /// <summary>
+    /// The recogniser's full stops taken out, so the model decides where sentences end.
+    /// Question marks, the last full stop, decimals and abbreviations stay. Public so the
+    /// evaluation can send the same text.
+    /// </summary>
+    /// <remarks>
+    /// The same fault as the commas: both recognisers put a full stop at a pause and the model
+    /// hands back what it is given. Over some 4,000 long dictations to 16/12/2026 they wrote
+    /// 6 to 7 per 100 words and the same number was typed, and neither a new prompt nor a rule
+    /// in the user's own instructions moved it. On 40 dictations not used for tuning, taking
+    /// them out along with the new prompt went from 5.0 to 3.7, with semicolons up from 0.2 to
+    /// 0.6, in the same time. Only everyday opening words lose their capital; any other might
+    /// be a name.
+    /// </remarks>
+    public static string WithoutPauseStops(string text) => PauseStop().Replace(text, static m =>
+    {
+        var next = m.Groups["next"].Value;
+        return " " + (SentenceOpeners.Contains(next.Replace('’', '\'')) ? char.ToLowerInvariant(next[0]) + next[1..] : next);
+    });
+
+    private static string WithoutPausePunctuation(string text) => WithoutPauseStops(WithoutPauseCommas(text));
+
+    // A run of stops between a word and more text, unless the word is a title, "etc." or
+    // the end of a dotted abbreviation such as "i.e." or "a.m.".
+    [GeneratedRegex(@"(?<!\b(?:Mr|Mrs|Ms|Dr|St|vs|etc|Ltd|Co|approx)|\.\p{L})(?<=[\p{L}\p{Nd}'’%)\]""])(?:\.{1,3}|…)[ \t]+(?=\S)(?<next>[\p{L}'’]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex PauseStop();
+
+    private static readonly HashSet<string> SentenceOpeners = new(StringComparer.Ordinal)
+    {
+        "A", "About", "Actually", "After", "Again", "All", "Also", "Although", "An", "And", "Another", "Any", "Anything", "Anyway", "Are", "As", "At",
+        "Basically", "Because", "Before", "Both", "But", "By", "Can", "Could", "Did", "Didn't", "Do", "Does", "Doesn't", "Don't",
+        "Each", "Either", "Equally", "Especially", "Essentially", "Even", "Every", "Everything", "First", "For", "From", "Get", "Give",
+        "Had", "Has", "Have", "He", "He's", "Her", "Here", "Here's", "His", "Honestly", "How", "However",
+        "If", "In", "Instead", "Is", "Isn't", "It", "It'll", "It's", "Its", "Just", "Let", "Let's", "Like", "Literally", "Look",
+        "Make", "Maybe", "More", "Most", "My", "No", "Not", "Nothing", "Now", "Obviously", "Of", "Okay", "On", "Once", "One", "Only", "Or", "Other", "Otherwise", "Our",
+        "Please", "Plus", "Probably", "Really", "Same", "She", "She's", "Should", "Since", "So", "Some", "Something", "Sometimes", "Sorry", "Still", "Such", "Sure",
+        "Than", "Thanks", "That", "That'll", "That's", "The", "Their", "Them", "Then", "There", "There's", "These", "They", "They'll", "They're", "They've", "This", "Those", "Though", "To", "Too",
+        "Ultimately", "Unless", "Until", "Very", "Was", "We", "We'd", "We'll", "We're", "We've", "Well", "Were", "What", "What's", "Whatever", "When", "Where", "Whereas", "Whether", "Which", "While", "Who", "Why", "With", "Would",
+        "Yeah", "Yes", "Yet", "You", "You'd", "You'll", "You're", "You've", "Your",
+    };
 
     /// <summary>
     /// Puts back a contraction the model spelt out: "we are" becomes "we're" again when a
@@ -423,7 +476,7 @@ public sealed partial class GeminiCleaner : ITranscriptCleaner, IDisposable
             input.Append("This part was cut from a longer dictation at a pause and may stop mid-sentence; more follows. ")
                  .Append("Do not end it with a full stop unless the words finish a sentence.\n");
         }
-        return input.Append(alternative is null ? WithoutPauseCommas(text) : TwoReadings(WithoutPauseCommas(text), WithoutPauseCommas(alternative))).ToString();
+        return input.Append(alternative is null ? WithoutPausePunctuation(text) : TwoReadings(WithoutPausePunctuation(text), WithoutPausePunctuation(alternative))).ToString();
     }
 
     /// <inheritdoc />

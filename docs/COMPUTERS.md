@@ -116,3 +116,10 @@ Remove an entry once every computer it names has had it.
   Why: the old rule trusted the text before the cursor, which in Claude, Chrome and Slack is
   often the page around an empty message box, and lower-cased 57 fresh starts in five days.
   Nothing to repair.
+- **The clean-up decides where sentences end, instead of keeping the recogniser's full stops
+  (16/12/2026).**
+  Needed on: every Windows computer, Sidgrove_9950x included.
+  Why: the recogniser puts a full stop at each pause and the clean-up handed them straight
+  back, so everything came out as short sentences. The fix is in each copy of the app; the
+  rule about full stops in the synced custom instructions did not cure it on its own. Nothing
+  to repair.
