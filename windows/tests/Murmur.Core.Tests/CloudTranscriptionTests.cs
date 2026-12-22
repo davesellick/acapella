@@ -153,6 +153,15 @@ public sealed class CloudTranscriptionTests
     }
 
     [Fact]
+    public async Task Every_word_goes_to_the_cloud_service_which_applies_its_own_limit()
+    {
+        var cloud = new FakeStreamingTranscriber("fine");
+        await DictateAsync(cloud, dictionary: () => DictionaryFile.Parse(string.Join('\n', Enumerable.Range(0, 90).Select(i => $"Word{i}"))));
+
+        cloud.Started.ShouldHaveSingleItem().KeyTerms.Count.ShouldBe(90);
+    }
+
+    [Fact]
     public async Task Pre_roll_under_loud_playback_never_reaches_the_cloud()
     {
         var capture = new PreRollCapture();

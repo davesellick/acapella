@@ -115,7 +115,7 @@ internal static class QualityCommands
             return Emit("quality-compare.txt", output.ToString());
         }
 
-        var prompt = GeminiCleaner.Prompt(settings.Data.CustomInstructions, DictionaryCorrector.BiasPhrases(dictionary.Entries));
+        var prompt = GeminiCleaner.Prompt(settings.Data.CustomInstructions, DictionaryCorrector.Vocabulary(dictionary.Entries));
         var inputChars = cases.Sum(c => prompt.Length + (c.RawText?.Length ?? 0) + (c.LocalRawText?.Length ?? 0) + 400);
         var outputChars = cases.Sum(c => (c.EditedText ?? c.Text).Length);
         var cost = models.Sum(m =>
@@ -136,7 +136,7 @@ internal static class QualityCommands
         {
             var cleaner = TranscriptCleaners.Create(model, keys.Gemini, keys.Anthropic,
                 customInstructions: () => settings.Data.CustomInstructions,
-                vocabulary: () => DictionaryCorrector.BiasPhrases(dictionary.Entries));
+                vocabulary: () => DictionaryCorrector.Vocabulary(dictionary.Entries));
             using var owned = cleaner as IDisposable;
 
             double errors = 0;

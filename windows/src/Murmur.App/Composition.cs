@@ -189,6 +189,19 @@ public sealed class Composition : IAsyncDisposable
                 Decisions = new JevClient(keys.Jev, settings.Data.JevBaseUrl, settings.Data.JevModel),
             };
 
+            // Scribe takes 50 words and the dictionary is longer, so it gets the ones said most.
+            // Counted off to one side, at start-up, when the dictionary changes and hourly in
+            // use, because reading the history as the key goes down would hold up the dictation.
+            var ranker = new KeyTermRanker(() => transcripts.Records.Select(r => r.EditedText ?? r.Text));
+            void CountKeyTerms() => _ = Task.Run(() => ranker.Refresh(DictionaryCorrector.Vocabulary(dictionary.Entries)));
+            engine.OrderKeyTerms = ranker.Order;
+            CountKeyTerms();
+            dictionary.Changed += (_, _) => CountKeyTerms();
+            engine.Completed += (_, _) =>
+            {
+                if (ranker.Age > TimeSpan.FromHours(1)) CountKeyTerms();
+            };
+
             // What the user makes of each dictation: kept in the history as the words that
             // should have been typed, with its recording kept for good when they changed it,
             // and a sound-alike fix is learnt: added by itself when Jev is sure or it keeps
@@ -352,7 +365,7 @@ public sealed class Composition : IAsyncDisposable
     private static ITranscriptCleaner NewCleaner(AppSettings settings, ApiKeys keys, DictionaryFile dictionary) =>
         TranscriptCleaners.CreateWithBackup(settings.Data.GeminiModel, keys.Gemini, keys.Anthropic,
             customInstructions: () => settings.Data.CustomInstructions,
-            vocabulary: () => DictionaryCorrector.BiasPhrases(dictionary.Entries),
+            vocabulary: () => DictionaryCorrector.Vocabulary(dictionary.Entries),
             log: Log.Info);
 
     /// <inheritdoc />

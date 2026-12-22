@@ -125,3 +125,9 @@ Remove an entry once every computer it names has had it.
   to repair.
   Take bbed125 or later: 500ab05 on its own joins a broken-off start to its restart with a
   hyphen, which bbed125 stops.
+- **Every dictionary word reaches the clean-up, and Scribe gets the 50 said most (22/12/2026).**
+  Needed on: every Windows computer, Sidgrove_9950x included.
+  Why: each copy sent only the first 40 words of the dictionary, in file order, to both. The
+  synced dictionary has 83, so Acapella, Astra, Raz, PayCircle and everything learnt lately was
+  missing from all of them. The Mac needs nothing: its list goes only to Apple's own speech
+  engine, where the limit of 40 is deliberate. Nothing to repair.

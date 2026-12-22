@@ -147,7 +147,23 @@ public sealed class DictionaryCorrector
     // ---- Engine biasing ----
 
     /// <summary>
-    /// How many phrases to hand the speech engine as context.
+    /// Every correct spelling, Term words and the <i>write</i> side of corrections,
+    /// de-duplicated case-insensitively, in file order.
+    /// </summary>
+    /// <remarks>
+    /// Uncapped, for the clean-up, which reads the list as instructions and does not drift
+    /// the way a speech model does, and for cloud services, which each apply their own limit.
+    /// Both used to get <see cref="BiasPhrases"/>, so once the dictionary passed 40 words
+    /// everything added later was missing.
+    /// </remarks>
+    public static IReadOnlyList<string> Vocabulary(IEnumerable<DictionaryEntry> entries)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return [.. entries.Where(e => e.IsEnabled).Select(e => e.Write.Trim()).Where(w => w.Length > 0 && seen.Add(w))];
+    }
+
+    /// <summary>
+    /// How many phrases to hand the local speech engine as context.
     /// </summary>
     /// <remarks>
     /// Deliberately small. These models drift when given a long context list — on quiet or
@@ -157,22 +173,8 @@ public sealed class DictionaryCorrector
     public const int BiasLimit = 40;
 
     /// <summary>
-    /// The correct spellings — Term words and the <i>write</i> side of corrections — capped
-    /// at <see cref="BiasLimit"/>, de-duplicated case-insensitively, in file order.
+    /// The first <see cref="BiasLimit"/> of <see cref="Vocabulary"/>, for the local engine.
     /// </summary>
-    public static IReadOnlyList<string> BiasPhrases(IEnumerable<DictionaryEntry> entries)
-    {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var phrases = new List<string>();
-
-        foreach (var entry in entries.Where(e => e.IsEnabled))
-        {
-            var phrase = entry.Write.Trim();
-            if (phrase.Length == 0 || !seen.Add(phrase)) continue;
-            phrases.Add(phrase);
-            if (phrases.Count == BiasLimit) break;
-        }
-
-        return phrases;
-    }
+    public static IReadOnlyList<string> BiasPhrases(IEnumerable<DictionaryEntry> entries) =>
+        [.. Vocabulary(entries).Take(BiasLimit)];
 }

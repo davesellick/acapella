@@ -444,6 +444,12 @@ public sealed class DictationEngine : IAsyncDisposable
     public IStreamingTranscriber? CloudTranscriber { get; set; }
 
     /// <summary>
+    /// Puts the dictionary's words in order of importance for <see cref="CloudTranscriber"/>,
+    /// which may take only so many, or null for file order. Called as the key goes down.
+    /// </summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>>? OrderKeyTerms { get; set; }
+
+    /// <summary>
     /// How long after the key-up the cloud's final transcript is waited for before the
     /// local one is used. It normally lands in 0.3-0.7 s; the clean-up has its own budget.
     /// </summary>
@@ -729,7 +735,8 @@ public sealed class DictationEngine : IAsyncDisposable
         if (CloudTranscriber is not { } cloud) return null;
         try
         {
-            return cloud.Start(DictionaryCorrector.BiasPhrases(_dictionary()));
+            var words = DictionaryCorrector.Vocabulary(_dictionary());
+            return cloud.Start(OrderKeyTerms?.Invoke(words) ?? words);
         }
         catch (Exception e)
         {

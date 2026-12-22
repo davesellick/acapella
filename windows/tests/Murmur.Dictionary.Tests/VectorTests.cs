@@ -120,6 +120,25 @@ public sealed class VectorTests
     }
 
     [Fact]
+    public void The_vocabulary_is_every_word_with_no_cap()
+    {
+        // Dave's dictionary passed 80 words in December 2026 and everything after the 40th,
+        // Acapella included, never reached the clean-up.
+        var entries = Enumerable.Range(0, 100)
+            .Select(i => DictionaryEntry.Term($"Word{i}"))
+            .Append(DictionaryEntry.Term("word0"))
+            .Append(DictionaryEntry.Term("Skipped") with { IsEnabled = false })
+            .Append(DictionaryEntry.Correction("a cappella", "Acapella"))
+            .ToList();
+
+        var words = DictionaryCorrector.Vocabulary(entries);
+
+        words.Count.ShouldBe(101);
+        words[0].ShouldBe("Word0");
+        words[^1].ShouldBe("Acapella");
+    }
+
+    [Fact]
     public void Disabled_entries_are_excluded_from_biasing()
     {
         DictionaryEntry[] entries =
