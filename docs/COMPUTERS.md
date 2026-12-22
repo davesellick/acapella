@@ -11,7 +11,7 @@ in the repo and reaches every computer with the code.
 
 | Computer | OS | App | Installed build | Updated |
 |---|---|---|---|---|
-| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | bbed125 | 16/12/2026 |
+| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | faf698c | 22/12/2026 |
 | Sidgrove_Razer | Windows 11 | Windows app, not signed in to sync (its previous build, 3e7d572, predated sync) | 822f093 | 25/10/2026 |
 | Name not known yet: the other PC signed in to sync, seen pushing changes on 20/10/2026 | Windows | Windows app, signed in to sync | not known | not known |
 | Mac | macOS 26 | Mac app, no sync yet | not known | not known |
@@ -126,7 +126,8 @@ Remove an entry once every computer it names has had it.
   Take bbed125 or later: 500ab05 on its own joins a broken-off start to its restart with a
   hyphen, which bbed125 stops.
 - **Every dictionary word reaches the clean-up, and Scribe gets the 50 said most (22/12/2026).**
-  Needed on: every Windows computer, Sidgrove_9950x included.
+  Needed on: every Windows computer. Done on Sidgrove_9950x (22/12/2026); still needed on the
+  others.
   Why: each copy sent only the first 40 words of the dictionary, in file order, to both. The
   synced dictionary has 83, so Acapella, Astra, Raz, PayCircle and everything learnt lately was
   missing from all of them. The Mac needs nothing: its list goes only to Apple's own speech
