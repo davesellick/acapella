@@ -94,6 +94,106 @@ public sealed class DictionarySuggestionTests
         offers.ShouldBe([("Gev", "Jev")]);
     }
 
+    [Theory]
+    [InlineData("Sonnet 4.5", "Sonnet 4.6")]
+    [InlineData("GPT-5.5", "GPT-5.6")]
+    [InlineData("v3", "v4")]
+    [InlineData("SA100", "SA800")]
+    [InlineData("3 March", "4 March")]
+    [InlineData("web3", "web")]
+    public void A_fix_that_only_changes_a_number_is_never_offered(string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, write)], []).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Jemini 3.5", "Gemini 3.6", "Jemini", "Gemini")]
+    [InlineData("Jemini", "Gemini 3.6", "Jemini", "Gemini")]
+    [InlineData("Jemini v3", "Gemini", "Jemini", "Gemini")]
+    [InlineData("CPT-5.5", "GPT-5.6", "CPT", "GPT")]
+    [InlineData("Jemini 3 flach", "Gemini 3 Flash", "Jemini 3 flach", "Gemini 3 Flash")]
+    public void A_version_that_changed_with_the_word_is_left_out_of_the_fix(string typed, string final, string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(typed, final)], []).ShouldBe([(hear, write)]);
+    }
+
+    [Theory]
+    [InlineData("ICAW", "ICAeW", "ICAEW")]
+    [InlineData("HRMC", "HMrC", "HMRC")]
+    [InlineData("VAP", "VaT", "VAT")]
+    [InlineData("UL", "Uk", "UK")]
+    [InlineData("ICAW's", "ICAeW's", "ICAEW's")]
+    public void An_abbreviation_put_right_without_shift_is_saved_in_capitals(string hear, string typed, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, typed)], []).ShouldBe([(hear, write)]);
+    }
+
+    [Theory]
+    [InlineData("LINDON", "Lyndon")]
+    [InlineData("GITHUP", "GitHub")]
+    [InlineData("EBAI", "eBay")]
+    [InlineData("LEED", "lead")]
+    [InlineData("Qwiller", "QwiLr")]
+    public void Capitals_that_look_meant_are_saved_as_typed(string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, write)], []).ShouldBe([(hear, write)]);
+    }
+
+    [Fact]
+    public void An_abbreviation_the_dictionary_has_already_is_saved_with_its_capitals()
+    {
+        DictionarySuggestions.From([new WordChange("PHT", "PHd")], [DictionaryEntry.Term("PhD")]).ShouldBe([("PHT", "PhD")]);
+    }
+
+    [Theory]
+    [InlineData("serif ◦")]
+    [InlineData("• serif")]
+    [InlineData("serif/")]
+    [InlineData("~serif")]
+    public void Symbols_read_back_with_a_fix_are_not_saved(string final)
+    {
+        DictionarySuggestions.From([new WordChange("Sarif", final)], []).ShouldBe([("Sarif", "serif")]);
+    }
+
+    [Theory]
+    [InlineData("Notpad", "Notepad++")]
+    [InlineData("at Sarah", "@Sara")]
+    [InlineData("Smyth and", "Smith &")]
+    public void Symbols_that_belong_to_the_name_are_saved(string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, write)], []).ShouldBe([(hear, write)]);
+    }
+
+    [Theory]
+    [InlineData("cl- credits", "clcredits Clear")]
+    [InlineData("business", "busines(Edited")]
+    [InlineData("Sarif", "serif?Then")]
+    [InlineData("Sarif", "ser-")]
+    public void A_fix_caught_half_typed_is_not_offered(string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, write)], []).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("not importantly", "importantly not")]
+    [InlineData("actually it", "It actually")]
+    public void The_same_words_in_another_order_are_a_change_of_mind(string hear, string write)
+    {
+        DictionarySuggestions.From([new WordChange(hear, write)], []).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Capitals_put_on_every_word_of_a_name_are_still_offered()
+    {
+        DictionarySuggestions.From([new WordChange("claude code", "Claude Code")], []).ShouldBe([("claude code", "Claude Code")]);
+    }
+
+    [Fact]
+    public void The_example_is_found_whatever_capitals_the_fix_was_typed_in()
+    {
+        DictionarySuggestions.Example("a letter from the ICAeW today", "ICAEW").ShouldBe("a letter from the ICAeW today");
+    }
+
     [Fact]
     public void The_example_is_the_fix_with_a_few_words_either_side()
     {

@@ -185,8 +185,9 @@ public sealed record SettingsData
 
     /// <summary>
     /// Put a learnt fix into the dictionary without asking, once Jev is sure it was a
-    /// mishearing or the same fix has been made twice. Each one can be undone from the
-    /// Dictionary tab. Off leaves every fix as a suggestion.
+    /// mishearing or the same fix has been made twice: as a swap when what was heard is
+    /// nothing anyone says, otherwise just the right spelling, as a word. Each one can be
+    /// undone from the Dictionary tab. Off leaves every fix as a suggestion.
     /// </summary>
     public bool AddLearntFixes { get; set; } = true;
 

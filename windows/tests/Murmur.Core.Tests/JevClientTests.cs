@@ -26,7 +26,7 @@ public sealed class JevClientTests
 
         server.LastRequestUri!.ToString().ShouldBe("https://ai-gateway.vercel.sh/typesafe/v1/systemone");
         server.LastAuthorization.ShouldBe("Bearer gw-key");
-        server.LastBody.ShouldContain("\"model\":\"typesafe-ai/jev\"");
+        server.LastBody.ShouldContain("\"model\":\"typesafe-ai/jev-1.16.0\"");
         server.LastBody.ShouldContain("\"state\":\"Okay, finish up, send it.\"");
         server.LastBody.ShouldContain("\"send\":{\"type\":\"noul\"");
         server.LastBody.ShouldContain("\"criteria\":{\"true\":\"yes\",\"false\":\"no\"}");

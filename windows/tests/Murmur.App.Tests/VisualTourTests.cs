@@ -364,9 +364,13 @@ public sealed class VisualTourTests
         var now = DateTimeOffset.Now;
         suggestions.Offer("Hoxon", "Hoxton", "…a coffee in Hoxton before the meeting…", now);
         suggestions.Offer("Pay Circle", "PayCircle", "…through his PayCircle login…", now);
-        var learnt = suggestions.Offer("Reflect", "Reflekt", "…what's been done in Reflekt just for comparison…", now.AddDays(-2));
-        dictionary.Add(DictionaryEntry.Correction("Reflect", "Reflekt"));
-        suggestions.MarkLearnt(learnt.Id, now.AddDays(-2), "you made this fix 2 times");
+        suggestions.Offer("Collins", "Kollins", "…the Kollins account is ready…", now, asWord: true);
+        var word = suggestions.Offer("Reflect", "Reflekt", "…what's been done in Reflekt just for comparison…", now.AddDays(-2), asWord: true);
+        dictionary.Add(DictionaryEntry.Term("Reflekt"));
+        suggestions.MarkLearnt(word.Id, now.AddDays(-2), "you made this fix 2 times", asWord: true);
+        var swap = suggestions.Offer("Quiller", "Qwilr", "…send the Qwilr over today…", now.AddDays(-1));
+        dictionary.Add(DictionaryEntry.Correction("Quiller", "Qwilr"));
+        suggestions.MarkLearnt(swap.Id, now.AddDays(-1), "Jev was sure it was a mishearing");
 
         var transcripts = new TranscriptStore(Path.Combine(folder, "transcripts.jsonl"));
         var today = DateTimeOffset.Now.Date;

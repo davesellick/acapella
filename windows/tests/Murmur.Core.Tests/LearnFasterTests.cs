@@ -67,11 +67,21 @@ public sealed class FirstFixTests : IDisposable
     private bool Has(string hear, string write) =>
         _dictionary.Entries.Any(e => e.Kind == EntryKind.Correction && e.Hear == hear && e.Write == write);
 
+    /// <summary>A model that takes the heard word for one the speech model made up, and gives no view on the fix when <paramref name="mishearing"/> is null.</summary>
+    private static FakeDecisionModel Garbled(double? mishearing)
+    {
+        var jev = new FakeDecisionModel();
+        if (mishearing is { } p) jev.Answers["mishearing"] = new Decision("mishearing", p, null, null);
+        jev.Answers["heard"] = new Decision("heard", null, "garbled", 0.6);
+        jev.Release.SetResult();
+        return jev;
+    }
+
     [Fact]
     public async Task A_rarely_said_mishearing_is_learnt_from_one_fix()
     {
         string[] history = ["that workflow in Quilla", "lunch at noon"];
-        var learner = new EditLearner(_dictionary, _suggestions, () => null, () => true, p => EditLearner.TimesSaid(history, p));
+        var learner = new EditLearner(_dictionary, _suggestions, () => Garbled(null), () => true, p => EditLearner.TimesSaid(history, p));
 
         await learner.LearnAsync(Edit("that workflow in Quilla", "that workflow in Quiller"));
 
@@ -85,10 +95,7 @@ public sealed class FirstFixTests : IDisposable
     public async Task A_rarely_said_fix_waits_when_jev_thinks_it_more_likely_a_change_of_mind(double mishearing, bool learnt)
     {
         string[] history = ["that workflow in Quilla", "lunch at noon"];
-        var jev = new FakeDecisionModel();
-        jev.Answers["mishearing"] = new Decision("mishearing", mishearing, null, null);
-        jev.Release.SetResult();
-        var learner = new EditLearner(_dictionary, _suggestions, () => jev, () => true, p => EditLearner.TimesSaid(history, p));
+        var learner = new EditLearner(_dictionary, _suggestions, () => Garbled(mishearing), () => true, p => EditLearner.TimesSaid(history, p));
 
         await learner.LearnAsync(Edit("that workflow in Quilla", "that workflow in Quiller"));
 

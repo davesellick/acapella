@@ -51,7 +51,7 @@ public sealed class KeyTermRankerTests
     [Fact]
     public void A_much_used_word_late_in_a_long_dictionary_still_reaches_Scribe()
     {
-        string[] words = [.. Enumerable.Range(0, 80).Select(i => $"Word{i}"), "Acapella", "Last"];
+        string[] words = [.. Enumerable.Range(0, 120).Select(i => $"Word{i}"), "Acapella", "Last"];
         var ranker = new KeyTermRanker(() => ["open Acapella"]);
         ranker.Refresh(words);
 

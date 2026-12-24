@@ -11,19 +11,26 @@ namespace Murmur.Speech;
 /// <remarks>
 /// <para>
 /// Scribe v3 Live replaced Scribe v2 Realtime as the default on 19/11/2026. It is the same
-/// socket with only <c>model_id</c> changed, and ElevenLabs claims 43% fewer errors; that
-/// claim has not been measured on Dave's recordings yet. The figures below are v2's.
+/// socket with only <c>model_id</c> changed. ElevenLabs claims 43% fewer errors, but on
+/// Dave's own recordings it came out level with v2 (24/12/2026).
 /// </para>
 /// <para>
-/// In September 2026 Scribe led the independent streaming benchmark (Artificial Analysis):
+/// In September 2026 v2 led the independent streaming benchmark (Artificial Analysis):
 /// 3.6% word errors with the final transcript 0.14 s after speech ends, against Gemini 3.5
 /// Transcribe Live's 4.0% and 0.40 s. Benchmarks did not carry over to Dave's voice for
-/// Gemini, so this is measured on his recordings before it is trusted.
+/// Gemini, so a new model is measured on his recordings before it is trusted.
 /// </para>
 /// <para>
-/// Committed manually: the whole dictation is one commit, sent with the last audio, so
-/// the service never cuts at a pause and loses the word after it, as Gemini's own pause
-/// detection did.
+/// Committed manually, once, with the last audio, so the service never cuts at a pause and
+/// loses the word after it, as Gemini's own pause detection did. A long dictation still comes
+/// back in parts: Scribe closes one itself after about 35 s, often mid-sentence, and 11 of
+/// 157 dictations that long lost about a word at the join.
+/// </para>
+/// <para>
+/// Committing at a pause after 20 s instead was tried on 24/12/2026 on 21 recordings and left
+/// out. Scribe closes the session, losing every word, when a commit has under 0.3 s of new
+/// audio, which happened twice as the key came up; given only the silence after that pause it
+/// once answered "Yeah."; and it puts a join in nearly every dictation over 20 s.
 /// </para>
 /// </remarks>
 public sealed class ElevenLabsTranscriber : IStreamingTranscriber
@@ -34,11 +41,12 @@ public sealed class ElevenLabsTranscriber : IStreamingTranscriber
     /// <summary>Environment variable consulted for the key.</summary>
     public const string ApiKeyEnvironmentVariable = "ELEVENLABS_API_KEY";
 
-    /// <summary>Realtime key terms: at most this many.</summary>
-    public const int MaxKeyTerms = 50;
+    /// <summary>Realtime key terms: at most this many, of any length.</summary>
+    /// <remarks>One more, here or in <see cref="MaxKeyTermCharacters"/>, and Scribe refuses the whole connection (tried 24/12/2026).</remarks>
+    public const int MaxKeyTerms = 100;
 
-    /// <summary>Realtime key terms: at most this many characters each.</summary>
-    public const int MaxKeyTermLength = 20;
+    /// <summary>Realtime key terms: at most this many characters in the whole list.</summary>
+    public const int MaxKeyTermCharacters = 1000;
 
     private readonly Func<string?> _apiKey;
     private readonly string _model;
@@ -87,10 +95,17 @@ public sealed class ElevenLabsTranscriber : IStreamingTranscriber
             .Append("&commit_strategy=manual");
         var terms = keyTerms
             .Select(t => t.Trim())
-            .Where(t => t.Length is > 0 and <= MaxKeyTermLength)
+            .Where(t => t.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(MaxKeyTerms);
-        foreach (var term in terms) query.Append("&keyterms=").Append(Uri.EscapeDataString(term));
+        var characters = 0;
+        foreach (var term in terms)
+        {
+            characters += term.Length;
+            if (characters > MaxKeyTermCharacters) break;
+            query.Append("&keyterms=").Append(Uri.EscapeDataString(term));
+        }
+
         return new Uri(query.ToString());
     }
 }

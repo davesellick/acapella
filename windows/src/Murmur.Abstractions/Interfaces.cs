@@ -541,7 +541,7 @@ public sealed record Decision(string Key, double? Noul, string? Choice, double? 
 /// </remarks>
 public interface IDecisionModel
 {
-    /// <summary>A short name for the log, e.g. "typesafe-ai/jev".</summary>
+    /// <summary>A short name for the log, e.g. "typesafe-ai/jev-1.16.0".</summary>
     string Name { get; }
 
     /// <summary>Answers every question about <paramref name="state"/> in one call, or returns null.</summary>

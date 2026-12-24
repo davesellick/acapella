@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Murmur.Abstractions;
 using Murmur.Dictionary;
 
@@ -34,6 +35,14 @@ public sealed record DictionarySuggestion
 
     /// <summary>Why it was added on its own, for the Dictionary tab and the log.</summary>
     public string? LearntBecause { get; init; }
+
+    /// <summary>
+    /// Set when <see cref="Hear"/> is a real word or somebody's name, so only the right
+    /// spelling goes into the dictionary, as a word, and nothing is ever swapped for it.
+    /// </summary>
+    /// <remarks>Left out of the JSON when false, so rows from before it existed still match what the other computers last synced.</remarks>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AsWord { get; init; }
 }
 
 /// <summary>
@@ -46,7 +55,7 @@ public sealed record DictionarySuggestion
 /// serif, Gev and Jev, Cork Tax and Corp Tax, explanation mark and exclamation mark) and not
 /// much else.
 /// </remarks>
-public static class DictionarySuggestions
+public static partial class DictionarySuggestions
 {
     /// <summary>How alike two spellings must be, as one minus their edit distance over the longer length.</summary>
     public const double MinimumLikeness = 0.4;
@@ -60,8 +69,12 @@ public static class DictionarySuggestions
         var offers = new List<(string, string)>();
         foreach (var change in changes)
         {
-            var hear = change.Typed.Trim();
-            var write = change.Final.Trim();
+            if (IsHalfTyped(change.Typed) || IsHalfTyped(change.Final)) continue;
+            var hear = WithoutStraySymbols(change.Typed);
+            var write = WithCapitals(hear, WithoutStraySymbols(change.Final), entries);
+            // A version that changed along with the word is about this one sentence: as a rule
+            // "Jemini 3.5" to "Gemini 3.6" would move every mention on to 3.6.
+            if (Digits(hear) != Digits(write)) (hear, write) = (Version().Replace(hear, string.Empty).Trim(), Version().Replace(write, string.Empty).Trim());
             if (!IsWorthOffering(hear, write)) continue;
             if (entries.Any(e => e.Kind == EntryKind.Correction && string.Equals(e.Hear.Trim(), hear, StringComparison.OrdinalIgnoreCase))) continue;
             // "see" to "serif" would rewrite every "see"; a short trigger like "Gev" is fine
@@ -87,16 +100,19 @@ public static class DictionarySuggestions
         // Punctuation only ("Interest" to "Interest/") or grammar ("adjustment" to
         // "adjustments"): the right word was heard.
         if (heard == written && !IsCaseOnly(hear, write)) return false;
+        // Only a number changed ("SA100" to "SA800"): the words were heard right.
+        if (heard != written && WithoutDigits(heard) == WithoutDigits(written)) return false;
         if (IsInflection(heard, written) || IsInflection(written, heard)) return false;
         if (IsGlued(hear, write)) return false;
         if (IsLabelled(hear, write)) return false;
+        if (IsReordered(hear, write)) return false;
         return IsCaseOnly(hear, write) || Likeness(heard, written) >= MinimumLikeness;
     }
 
     /// <summary>A few words either side of <paramref name="write"/> in <paramref name="final"/>, to show the fix in context.</summary>
     public static string? Example(string final, string write, int around = 50)
     {
-        var at = final.IndexOf(write, StringComparison.Ordinal);
+        var at = final.IndexOf(write, StringComparison.OrdinalIgnoreCase);
         if (at < 0) return null;
         var start = Math.Max(0, at - around);
         var end = Math.Min(final.Length, at + write.Length + around);
@@ -107,6 +123,62 @@ public static class DictionarySuggestions
         if (end < at + write.Length) end = at + write.Length;
         return (start > 0 ? "…" : string.Empty) + final[start..end].Trim() + (end < final.Length ? "…" : string.Empty);
     }
+
+    /// <summary>
+    /// Whether a fix was caught part-way: a word broken off with a hyphen ("cl- credits"), or
+    /// a bracket or sentence mark in the middle of one ("busines(Edited").
+    /// </summary>
+    private static bool IsHalfTyped(string phrase) => HalfTyped().IsMatch(phrase);
+
+    [GeneratedRegex(@"\p{L}-(?:\s|$)|\p{L}[()\[\]{}<>?!;:,""“”…]+[\p{L}\p{N}]|\p{N}[()\[\]{}<>?!;:,""“”…]+\p{L}")]
+    private static partial Regex HalfTyped();
+
+    /// <summary>
+    /// The words without the symbols that come along when a field is read back, such as a
+    /// list's bullet or a stray slash. The ones names have are kept: C#, Notepad++, @Sara and
+    /// "Smith &amp; Sons".
+    /// </summary>
+    private static string WithoutStraySymbols(string phrase) => string.Join(' ', phrase
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(word => word is "&" or "+" ? word : StraySymbols().Replace(word, string.Empty))
+        .Where(word => word.Length > 0));
+
+    [GeneratedRegex(@"^[\p{P}\p{S}\p{C}-[@#£$€]]+|[\p{P}\p{S}\p{C}-[+#%]]+$")]
+    private static partial Regex StraySymbols();
+
+    /// <summary>
+    /// <paramref name="write"/> with its capitals back when an abbreviation was put right
+    /// without holding Shift: "ICAeW" for "ICAW", seen three times in Dave's dictionary on
+    /// 24/12/2026. Capitals that look meant (Lyndon, GitHub, eBay) and words with none stay as
+    /// typed, and a word the dictionary has already keeps the capitals it has there.
+    /// </summary>
+    private static string WithCapitals(string hear, string write, IReadOnlyList<DictionaryEntry> entries)
+    {
+        if (!IsAbbreviation(hear)) return write;
+        var capitals = LetterRun().Replace(write, run => IsMissingShift(run.Value) ? run.Value.ToUpperInvariant() : run.Value);
+        if (capitals == write) return write;
+        return entries.FirstOrDefault(e => string.Equals(e.Write.Trim(), write, StringComparison.OrdinalIgnoreCase))?.Write.Trim() ?? capitals;
+
+        static bool IsMissingShift(string run) =>
+            run.Any(char.IsUpper) && run.Any(char.IsLower) && (run.Length == 2 || !NameCapitals().IsMatch(run));
+    }
+
+    /// <summary>Whether every letter is a capital, give or take a possessive: "ICAW", "ICAW's".</summary>
+    private static bool IsAbbreviation(string phrase)
+    {
+        var letters = Possessive().Replace(phrase, string.Empty).Where(char.IsLetter).ToList();
+        return letters.Count > 1 && letters.All(char.IsUpper);
+    }
+
+    [GeneratedRegex(@"\p{L}+")]
+    private static partial Regex LetterRun();
+
+    /// <summary>Capitals that each start a part of a name, after at most one small letter.</summary>
+    [GeneratedRegex(@"^\p{Ll}?(?:\p{Lu}\p{Ll}+)+$")]
+    private static partial Regex NameCapitals();
+
+    [GeneratedRegex(@"['’]s\b")]
+    private static partial Regex Possessive();
 
     /// <summary>
     /// Whether <paramref name="write"/> is one of the heard words with a neighbour stuck to it,
@@ -146,6 +218,16 @@ public static class DictionarySuggestions
         static bool IsMark(char c) => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c) && c is not ('\'' or '’' or '-');
     }
 
+    /// <summary>
+    /// Whether <paramref name="write"/> is the heard words in another order ("not importantly"
+    /// to "importantly not"): a change of mind, as they are heard in the order they were said.
+    /// </summary>
+    private static bool IsReordered(string hear, string write) =>
+        !IsCaseOnly(hear, write) && InOrder(hear).SequenceEqual(InOrder(write), StringComparer.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> InOrder(string phrase) =>
+        phrase.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.OrdinalIgnoreCase);
+
     private static bool IsCaseOnly(string hear, string write) =>
         !string.Equals(hear, write, StringComparison.Ordinal) && string.Equals(hear, write, StringComparison.OrdinalIgnoreCase);
 
@@ -157,6 +239,14 @@ public static class DictionarySuggestions
     private static int Count(string phrase) => phrase.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
     private static string Letters(string text) => new([.. text.ToLowerInvariant().Where(char.IsLetterOrDigit)]);
+
+    private static string Digits(string text) => new([.. text.Where(char.IsDigit)]);
+
+    private static string WithoutDigits(string text) => new([.. text.Where(c => !char.IsDigit(c))]);
+
+    /// <summary>A number standing on its own or after a hyphen: the 4.5 of "Sonnet 4.5", the 5.5 of "GPT-5.5", "v3".</summary>
+    [GeneratedRegex(@"(?:^|[\s-])v?\d+(?:\.\d+)*(?=\s|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Version();
 
     /// <summary>One minus the edit distance over the longer length: 1 for the same letters, 0 for nothing in common.</summary>
     public static double Likeness(string a, string b)
@@ -248,7 +338,12 @@ public sealed class SuggestionStore
     /// Offers a fix, or counts it again if it has been offered before, and returns it as it
     /// now stands. A dismissed fix stays dismissed and comes back with <see cref="DictionarySuggestion.Dismissed"/> set.
     /// </summary>
-    public DictionarySuggestion Offer(string hear, string write, string? example, DateTimeOffset at)
+    /// <param name="hear">What was typed.</param>
+    /// <param name="write">What the user changed it to.</param>
+    /// <param name="example">The words around the fix.</param>
+    /// <param name="at">When it was made.</param>
+    /// <param name="asWord">Whether it may only go in as a word (<see cref="DictionarySuggestion.AsWord"/>); null leaves it as it stands.</param>
+    public DictionarySuggestion Offer(string hear, string write, string? example, DateTimeOffset at, bool? asWord = null)
     {
         DictionarySuggestion result;
         lock (_lock)
@@ -257,12 +352,12 @@ public sealed class SuggestionStore
             if (index >= 0)
             {
                 if (_all[index].Dismissed) return _all[index];
-                result = _all[index] with { Count = _all[index].Count + 1, LastSeen = at, Example = example ?? _all[index].Example };
+                result = _all[index] with { Count = _all[index].Count + 1, LastSeen = at, Example = example ?? _all[index].Example, AsWord = asWord ?? _all[index].AsWord };
                 _all = [.. _all[..index], result, .. _all[(index + 1)..]];
             }
             else
             {
-                result = new DictionarySuggestion { Hear = hear, Write = write, LastSeen = at, Example = example };
+                result = new DictionarySuggestion { Hear = hear, Write = write, LastSeen = at, Example = example, AsWord = asWord ?? false };
                 _all = [.. _all, result];
             }
             Save();
@@ -271,12 +366,12 @@ public sealed class SuggestionStore
         return result;
     }
 
-    /// <summary>Records that a suggestion went into the dictionary on its own, and why.</summary>
-    public void MarkLearnt(Guid id, DateTimeOffset at, string because)
+    /// <summary>Records that a suggestion went into the dictionary on its own, why, and whether as a word rather than a swap.</summary>
+    public void MarkLearnt(Guid id, DateTimeOffset at, string because, bool asWord = false)
     {
         lock (_lock)
         {
-            _all = [.. _all.Select(s => s.Id == id ? s with { LearntAt = at, LearntBecause = because } : s)];
+            _all = [.. _all.Select(s => s.Id == id ? s with { LearntAt = at, LearntBecause = because, AsWord = asWord } : s)];
             Save();
         }
         Changed?.Invoke(this, EventArgs.Empty);

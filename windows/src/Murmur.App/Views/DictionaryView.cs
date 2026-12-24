@@ -86,7 +86,8 @@ public sealed class DictionaryView : UserControl
 
     /// <summary>Suggestions still waiting, leaving out any the dictionary has since gained by another route.</summary>
     public static IReadOnlyList<DictionarySuggestion> Pending(SuggestionStore suggestions, DictionaryFile file) =>
-        [.. suggestions.Pending.Where(s => !file.Entries.Any(e => e.Kind == EntryKind.Correction && string.Equals(e.Hear.Trim(), s.Hear, StringComparison.OrdinalIgnoreCase)))];
+        [.. suggestions.Pending.Where(s => !file.Entries.Any(e => (e.Kind == EntryKind.Correction && string.Equals(e.Hear.Trim(), s.Hear, StringComparison.OrdinalIgnoreCase))
+            || (s.AsWord && string.Equals(e.Write.Trim(), s.Write, StringComparison.OrdinalIgnoreCase))))];
 
     /// <summary>How many suggestions are waiting, for the tab's label.</summary>
     public static int PendingSuggestions(SuggestionStore suggestions, DictionaryFile file) => Pending(suggestions, file).Count;
@@ -192,11 +193,11 @@ public sealed class DictionaryView : UserControl
             var add = new SgButton("Add", SgButton.Kind.Primary, compact: true, icon: Icons.Plus);
             add.Click += (_, _) =>
             {
-                _file.Add(DictionaryEntry.Correction(suggestion.Hear, suggestion.Write));
+                _file.Add(suggestion.AsWord ? DictionaryEntry.Term(suggestion.Write) : DictionaryEntry.Correction(suggestion.Hear, suggestion.Write));
                 store.Remove(suggestion.Id);
             };
 
-            rows.Children.Add(Pad(Panels.Split(Fix(suggestion.Hear, suggestion.Write, detail), Panels.Row(Tokens.Space.Tight, dismiss, add))));
+            rows.Children.Add(Pad(Panels.Split(Fix(suggestion, detail), Panels.Row(Tokens.Space.Tight, dismiss, add))));
         }
 
         return Card.Standard(rows, Tokens.Space.Snug);
@@ -208,7 +209,7 @@ public sealed class DictionaryView : UserControl
     /// <summary>Fixes added on their own recently and still in the dictionary.</summary>
     public static IReadOnlyList<DictionarySuggestion> RecentlyLearnt(SuggestionStore suggestions, DictionaryFile file, DateTimeOffset now) =>
         [.. suggestions.Learnt.Where(s => now - s.LearntAt < LearntShownFor
-            && file.Entries.Any(e => e.Kind == EntryKind.Correction && string.Equals(e.Hear.Trim(), s.Hear, StringComparison.OrdinalIgnoreCase)))];
+            && file.Entries.Any(e => EditLearner.IsEntryOf(e, s)))];
 
     /// <summary>
     /// The fixes that went into the dictionary without the user adding them, each with an
@@ -225,7 +226,7 @@ public sealed class DictionaryView : UserControl
             Children =
             {
                 Pad(SectionHead.Make(Icons.Learn, Tokens.Accent.Emerald, "Learnt by itself",
-                    "Added because Jev was sure they were mishearings, because you made the same fix twice, or because you fixed a word you hardly ever say. Undo one and it's never learnt again.")),
+                    "Added because Jev was sure they were mishearings, because you made the same fix twice, or because you fixed a word you hardly ever say. When what it typed is a real word or name, only the right spelling is learnt and nothing gets swapped. Undo one and it's never learnt again.")),
             },
         };
         foreach (var fix in learnt)
@@ -239,7 +240,7 @@ public sealed class DictionaryView : UserControl
             var undo = new SgButton("Undo", SgButton.Kind.Quiet, compact: true, icon: Icons.Undo);
             undo.Click += (_, _) => EditLearner.Undo(fix, _file, store);
 
-            rows.Children.Add(Pad(Panels.Split(Fix(fix.Hear, fix.Write, detail), undo)));
+            rows.Children.Add(Pad(Panels.Split(Fix(fix, detail), undo)));
         }
 
         return Card.Standard(rows, Tokens.Space.Snug);
@@ -247,17 +248,22 @@ public sealed class DictionaryView : UserControl
 
     private static Border Pad(Control content) => new() { Padding = new Thickness(Tokens.Space.Base, Tokens.Space.Snug), Child = content };
 
-    /// <summary>A fix: what was heard, struck through, then what it becomes, and a line of where it came from.</summary>
-    private static StackPanel Fix(string hear, string write, string detail)
+    /// <summary>
+    /// A fix: what was heard, struck through, then what it becomes, and a line of where it came
+    /// from. One that goes in as a word has nothing struck through, as nothing is swapped.
+    /// </summary>
+    private static StackPanel Fix(DictionarySuggestion fix, string detail)
     {
-        var heard = Text.Muted(hear);
-        heard.TextDecorations = TextDecorations.Strikethrough;
-        var arrow = Text.Caption("→");
-        arrow.VerticalAlignment = VerticalAlignment.Center;
         var caption = Text.Caption(detail);
         caption.TextTrimming = TextTrimming.CharacterEllipsis;
         caption.TextWrapping = TextWrapping.NoWrap;
-        return Panels.Column(Tokens.Space.Hair, Panels.Row(Tokens.Space.Snug, heard, arrow, Text.BodyStrong(write)), caption);
+        if (fix.AsWord) return Panels.Column(Tokens.Space.Hair, Panels.Row(Tokens.Space.Snug, Text.BodyStrong(fix.Write), Text.Muted($"“{fix.Hear}” is left alone")), caption);
+
+        var heard = Text.Muted(fix.Hear);
+        heard.TextDecorations = TextDecorations.Strikethrough;
+        var arrow = Text.Caption("→");
+        arrow.VerticalAlignment = VerticalAlignment.Center;
+        return Panels.Column(Tokens.Space.Hair, Panels.Row(Tokens.Space.Snug, heard, arrow, Text.BodyStrong(fix.Write)), caption);
     }
 
     /// <summary>One word it writes, and every way it has been heard, as chips.</summary>

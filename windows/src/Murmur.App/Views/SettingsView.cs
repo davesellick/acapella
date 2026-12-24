@@ -336,7 +336,7 @@ public sealed class SettingsView : UserControl
             "For two minutes after typing, or until you send it or move away, reads the box back to see which words you changed. The changes are kept in the history to measure accuracy; a word you fix to something that sounds like it is learnt for the dictionary. The text stays on this PC; only the fixed words and a line either side go to Jev.",
             _settings.Data.LearnFromEdits, v => Save(_settings.Data with { LearnFromEdits = v })),
         Panels.SwitchRow("Add fixes to the dictionary by themselves",
-            "A fix goes straight into the dictionary when Jev is sure it was a mishearing, when you make the same fix twice, or when you fix a word you hardly ever say. Each one shows under “Learnt by itself” with an Undo. Off leaves every fix as a suggestion for you to add.",
+            "A fix goes straight into the dictionary when Jev is sure it was a mishearing, when you make the same fix twice, or when you fix a word you hardly ever say. When what it typed is a real word or name, only the right spelling goes in and nothing gets swapped. Each one shows under “Learnt by itself” with an Undo. Off leaves every fix as a suggestion for you to add.",
             _settings.Data.AddLearntFixes, v => Save(_settings.Data with { AddLearntFixes = v })),
         Panels.SwitchRow("Keep recordings of what I correct",
             "Keeps the audio of a dictation only when you change its words afterwards, so the speech model can one day be tuned to your voice on the mistakes that matter. Everything else is deleted once the edit check is done. Nothing is uploaded.",

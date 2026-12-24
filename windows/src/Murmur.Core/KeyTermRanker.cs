@@ -4,7 +4,7 @@ namespace Murmur.Core;
 
 /// <summary>
 /// Puts the dictionary's words in the order a speech service should get them, most said
-/// first, because the service takes only so many (Scribe 50) and drops the rest.
+/// first, because the service takes only so many (Scribe 100) and the rest are left out.
 /// </summary>
 /// <remarks>
 /// Counting reads thousands of dictations, so <see cref="Refresh"/> does it ahead of time

@@ -132,3 +132,18 @@ Remove an entry once every computer it names has had it.
   synced dictionary has 83, so Acapella, Astra, Raz, PayCircle and everything learnt lately was
   missing from all of them. The Mac needs nothing: its list goes only to Apple's own speech
   engine, where the limit of 40 is deliberate. Nothing to repair.
+- **A real word or name is no longer learnt as a swap (24/12/2026).**
+  Needed on: every Windows computer. Not installed on any of them yet.
+  Why: the learner lives in each copy and the dictionary syncs, so one computer on an older
+  build goes on turning a single fix into a swap that rewrites a real word on every one that
+  syncs ("a bit more precise" came out with a name from the dictionary in it five times out of
+  five). An older build also takes a suggestion marked as a word for a swap, so pressing Add
+  there makes one. The same build moves Jev to 1.16.0, sends Scribe the whole dictionary rather than the 50
+  words said most and pastes anything over six characters. The Mac needs nothing: it has no
+  learner and uses neither Jev nor Scribe.
+  To repair, once for all of them as the dictionary syncs: the swaps learnt before are still in
+  it, because the new build does not take them out. Ask Dave whether any are left and remove
+  them in the Dictionary tab. One learnt in the last 14 days is under "Learnt by itself", where
+  Undo also stops it being learnt again; an older one is deleted from the list below that.
+  After installing: a fix to a real word shows in the log as `dictionary: learnt the word ...,
+  typed as ...`.

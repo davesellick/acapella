@@ -30,15 +30,17 @@ public sealed class SendInputTextInjector : ITextInjector
     /// <para>
     /// Low on purpose. Typing is one message per character and browsers, Teams, Slack and
     /// the like process each one slowly enough that a sentence visibly types itself out.
-    /// A paste is one message. Only a word or two is still typed; the app copies every
+    /// A paste is one message. Only a short word is still typed; the app copies every
     /// transcript to the clipboard anyway, so pasting costs nothing that typing kept.
     /// </para>
     /// <para>
     /// Was 40 until 25/09/2026: a 31-character dictation took 405 ms to type, against about
-    /// 60 ms for the clipboard settle and one Ctrl+V.
+    /// 60 ms for the clipboard settle and one Ctrl+V. Then 12 until 24/12/2026: in the log of
+    /// 1,560 dictations, 7 to 12 characters took about 180 ms to type and a paste of any
+    /// length about 140 ms.
     /// </para>
     /// </remarks>
-    private const int PasteThreshold = 12;
+    private const int PasteThreshold = 6;
 
     /// <summary>Characters per <c>SendInput</c> call when typing.</summary>
     private const int ChunkSize = 40;

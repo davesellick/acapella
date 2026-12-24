@@ -136,16 +136,22 @@ public sealed class EditLearnerTests : IDisposable
     private static DictationEdit Edit(string typed, string final, int minute = 0) =>
         new(new DateTimeOffset(2026, 9, 25, 12, minute, 0, TimeSpan.FromHours(1)), typed, final, EditAlignment.Changes(typed, final), EditAlignment.WordErrorRate(typed, final));
 
-    private static FakeDecisionModel Jev(double mishearing)
+    /// <param name="mishearing">How likely it says the fix put a mishearing right.</param>
+    /// <param name="heard">What it says the heard words are on their own: word, name or garbled.</param>
+    private static FakeDecisionModel Jev(double mishearing, string heard = "garbled")
     {
         var jev = new FakeDecisionModel();
         jev.Answers["mishearing"] = new Decision("mishearing", mishearing, null, null);
+        jev.Answers["heard"] = new Decision("heard", null, heard, 0.6);
         jev.Release.SetResult();
         return jev;
     }
 
     private bool Has(string hear, string write) =>
         _dictionary.Entries.Any(e => e.Kind == EntryKind.Correction && e.Hear == hear && e.Write == write);
+
+    /// <summary>The dictionary as its lines read: a word on its own, or heard -> written.</summary>
+    private string[] Lines => [.. _dictionary.Entries.Select(e => e.Kind == EntryKind.Term ? e.Write : $"{e.Hear} -> {e.Write}")];
 
     /// <summary>A history in which every phrase turns up once, the fix's own dictation.</summary>
     private static int Rare(string phrase) => 1;
@@ -163,6 +169,83 @@ public sealed class EditLearnerTests : IDisposable
         var learnt = _suggestions.Learnt.ShouldHaveSingleItem();
         learnt.LearntBecause.ShouldNotBeNull().ShouldContain("Jev");
         jev.Calls.ShouldHaveSingleItem().State.ShouldContain("\"Sarif\" with \"serif\"");
+    }
+
+    [Theory]
+    [InlineData("a bit more concise than that", "a bit more CONSISE than that", "word", "CONSISE")]
+    [InlineData("the Collins account", "the Kollins account", "name", "Kollins")]
+    public async Task A_real_word_or_name_is_never_swapped_and_the_right_spelling_is_learnt_as_a_word(string typed, string final, string heard, string word)
+    {
+        // 24/12/2026: a fix made once had "a bit more precise" typed as a name from the
+        // dictionary five times out of five, as the swap runs before the clean-up sees a word of it.
+        var learner = new EditLearner(_dictionary, _suggestions, () => Jev(0.93, heard), () => true, Rare);
+
+        await learner.LearnAsync(Edit(typed, final));
+
+        Lines.ShouldBe([word]);
+        _suggestions.Learnt.ShouldHaveSingleItem().AsWord.ShouldBeTrue();
+        new DictionaryCorrector(_dictionary.Entries).Apply(typed).Text.ShouldBe(typed);
+    }
+
+    [Fact]
+    public async Task Both_questions_go_in_one_call()
+    {
+        var jev = Jev(0.93);
+
+        await new EditLearner(_dictionary, _suggestions, () => jev, () => true, Rare).LearnAsync(Edit("the Sarif font", "the serif font"));
+
+        jev.Calls.ShouldHaveSingleItem().Keys.ShouldBe(["mishearing", "heard"]);
+    }
+
+    [Fact]
+    public async Task A_spelling_the_dictionary_already_writes_is_never_swapped_for_another()
+    {
+        _dictionary.Add(DictionaryEntry.Correction("Collins", "Kollins"));
+        var learner = new EditLearner(_dictionary, _suggestions, () => Jev(0.95), () => true, Rare);
+
+        await learner.LearnAsync(Edit("Ask Kollins the actor", "Ask Collins the actor"));
+
+        Lines.ShouldBe(["Collins -> Kollins", "Collins"]);
+    }
+
+    [Fact]
+    public async Task The_capitals_of_a_word_the_dictionary_writes_can_still_be_put_right()
+    {
+        _dictionary.Add(DictionaryEntry.Correction("Quiller", "Qwilr"));
+        var learner = new EditLearner(_dictionary, _suggestions, () => Jev(0.95), () => true, Rare);
+
+        await learner.LearnAsync(Edit("send it in Qwilr", "send it in QWILR"));
+
+        Lines.ShouldBe(["Quiller -> Qwilr", "Qwilr -> QWILR"]);
+    }
+
+    [Fact]
+    public async Task A_word_the_dictionary_already_has_is_not_learnt_a_second_time()
+    {
+        _dictionary.Add(DictionaryEntry.Term("KOLLINS"));
+        var learner = new EditLearner(_dictionary, _suggestions, () => Jev(0.95, "name"), () => true, Rare);
+
+        await learner.LearnAsync(Edit("the Collins account", "the Kollins account"));
+
+        Lines.ShouldBe(["KOLLINS"]);
+        _suggestions.All.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(null)]     // the model was away
+    [InlineData("word")]   // or wrong, as it now and then is about Quiller
+    public async Task A_fix_learnt_as_a_word_becomes_a_swap_once_the_model_says_the_heard_word_is_garbled(string? first)
+    {
+        var jev = first is null ? null : Jev(0.95, first);
+        var learner = new EditLearner(_dictionary, _suggestions, () => jev, () => true, Rare);
+        await learner.LearnAsync(Edit("the Sarif font", "the serif font"));
+        Lines.ShouldBe(["serif"]);
+
+        jev = Jev(0.95);
+        await learner.LearnAsync(Edit("a Sarif heading", "a serif heading", minute: 9));
+
+        Lines.ShouldBe(["serif", "Sarif -> serif"]);
+        _suggestions.Learnt.ShouldHaveSingleItem().AsWord.ShouldBeFalse();
     }
 
     [Fact]
@@ -190,17 +273,29 @@ public sealed class EditLearnerTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_a_model_the_same_fix_twice_is_learnt()
+    public async Task Without_an_answer_the_same_fix_twice_is_learnt_as_a_word_and_not_a_swap()
     {
         var learner = new EditLearner(_dictionary, _suggestions, () => null, () => true);
 
         await learner.LearnAsync(Edit("ask Gev about it", "ask Jev about it"));
-        Has("Gev", "Jev").ShouldBeFalse();
+        Lines.ShouldBeEmpty();
         _suggestions.Pending.ShouldHaveSingleItem().Count.ShouldBe(1);
 
         await learner.LearnAsync(Edit("Gev said no", "Jev said no", minute: 5));
-        Has("Gev", "Jev").ShouldBeTrue();
+        Lines.ShouldBe(["Jev"]);
         _suggestions.Learnt.ShouldHaveSingleItem().LearntBecause.ShouldBe("you made this fix 2 times");
+    }
+
+    [Fact]
+    public async Task Without_an_answer_a_word_the_dictionary_has_already_leaves_the_fix_waiting()
+    {
+        _dictionary.Add(DictionaryEntry.Term("Jev"));
+        var learner = new EditLearner(_dictionary, _suggestions, () => null, () => true, Rare);
+
+        await learner.LearnAsync(Edit("ask Gev about it", "ask Jev about it"));
+
+        Lines.ShouldBe(["Jev"]);
+        _suggestions.Pending.ShouldHaveSingleItem().AsWord.ShouldBeFalse();
     }
 
     [Fact]
@@ -226,6 +321,19 @@ public sealed class EditLearnerTests : IDisposable
         _dictionary.Entries.ShouldBeEmpty();
         _suggestions.Learnt.ShouldBeEmpty();
         _suggestions.Pending.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Undo_takes_a_learnt_word_out_and_leaves_the_users_own_swap_alone()
+    {
+        var learner = new EditLearner(_dictionary, _suggestions, () => Jev(0.95, "name"), () => true, Rare);
+        await learner.LearnAsync(Edit("the Collins account", "the Kollins account"));
+        _dictionary.Add(DictionaryEntry.Correction("Collins", "Kollins"));
+
+        EditLearner.Undo(_suggestions.Learnt.Single(), _dictionary, _suggestions);
+
+        Lines.ShouldBe(["Collins -> Kollins"]);
+        _suggestions.Learnt.ShouldBeEmpty();
     }
 }
 

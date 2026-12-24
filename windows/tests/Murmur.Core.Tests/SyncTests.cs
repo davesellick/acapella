@@ -161,6 +161,25 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_fix_that_may_only_go_in_as_a_word_is_still_one_on_the_next_computer_and_can_become_a_swap_there()
+    {
+        var a = NewPc("A");
+        var b = NewPc("B");
+        await b.SyncAsync();
+        var fix = a.Suggestions.Offer("compliance", "Complyance", null, Pc.Start, asWord: true);
+        await a.SyncAsync();
+        await b.SyncAsync();
+
+        b.Suggestions.Pending.ShouldHaveSingleItem().AsWord.ShouldBeTrue();
+
+        b.Suggestions.MarkLearnt(fix.Id, Pc.Start.AddMinutes(5), "you made this fix 2 times");
+        await b.SyncAsync();
+        await a.SyncAsync();
+
+        a.Suggestions.Learnt.ShouldHaveSingleItem().AsWord.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Suggestions_history_and_settings_arrive_through_the_stores_events()
     {
         var a = NewPc("A");

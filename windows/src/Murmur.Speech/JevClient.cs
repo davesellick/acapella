@@ -31,7 +31,13 @@ public sealed class JevClient : IDecisionModel, IDisposable
     public const string DefaultBaseUrl = "https://ai-gateway.vercel.sh/typesafe";
 
     /// <summary>The model id at the default base.</summary>
-    public const string DefaultModel = "typesafe-ai/jev";
+    /// <remarks>
+    /// A version, not the <c>typesafe-ai/jev</c> alias, which moves to a new model by itself.
+    /// The cut-offs in <c>EditLearner</c> and <c>AppStyles</c> are tuned to this one's answers
+    /// (last checked 24/12/2026, on Dave's own fixes and 25 made-up windows), so check them
+    /// again before changing it. TypeSafe keep it running until 16/12/2028 at least.
+    /// </remarks>
+    public const string DefaultModel = "typesafe-ai/jev-1.16.0";
 
     /// <summary>Environment variable consulted when no key is set in the app.</summary>
     public const string ApiKeyEnvironmentVariable = "AI_GATEWAY_API_KEY";

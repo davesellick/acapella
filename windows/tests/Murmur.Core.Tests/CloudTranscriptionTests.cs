@@ -187,18 +187,45 @@ public sealed class CloudTranscriptionTests
     }
 
     [Fact]
-    public void Scribe_is_committed_by_hand_and_gets_only_the_terms_it_accepts()
+    public void Scribe_is_committed_by_hand_and_gets_each_word_once()
     {
-        var uri = ElevenLabsTranscriber.Endpoint("scribe_v2_realtime", "en", ["Supabase", "supabase", "a phrase far longer than twenty characters", "git pull"]).AbsoluteUri;
+        var uri = ElevenLabsTranscriber.Endpoint("scribe_v2_realtime", "en", ["Supabase", "supabase", " ", "git pull"]).AbsoluteUri;
 
         uri.ShouldStartWith("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime");
         uri.ShouldContain("commit_strategy=manual");
         uri.ShouldContain("audio_format=pcm_16000");
-        uri.ShouldContain("keyterms=Supabase");
-        uri.ShouldContain("keyterms=git%20pull");
+        uri.ShouldContain("keyterms=Supabase&keyterms=git%20pull");
         uri.ShouldNotContain("keyterms=supabase", Case.Sensitive);
-        uri.ShouldNotContain("twenty");
     }
+
+    [Fact]
+    public void Scribe_gets_a_name_however_long_it_is()
+    {
+        ScribeWords(["Sidgrove Intelligence", "a phrase far longer than twenty characters"])
+            .ShouldBe(["Sidgrove Intelligence", "a phrase far longer than twenty characters"]);
+    }
+
+    [Fact]
+    public void Scribe_gets_the_first_hundred_words_as_it_refuses_a_longer_list()
+    {
+        string[] words = [.. Enumerable.Range(1, 120).Select(i => $"Word{i}")];
+
+        ScribeWords(words).ShouldBe(words[..100]);
+    }
+
+    [Theory]
+    [InlineData(10, 100)]
+    [InlineData(25, 40)]
+    [InlineData(30, 33)]
+    public void Scribe_gets_the_words_that_fit_in_a_thousand_characters_and_the_last_are_dropped(int length, int fit)
+    {
+        string[] words = [.. Enumerable.Range(100, 100).Select(i => $"{i}".PadRight(length, 'x'))];
+
+        ScribeWords(words).ShouldBe(words[..fit]);
+    }
+
+    private static string[] ScribeWords(IReadOnlyList<string> dictionary) =>
+        [.. ElevenLabsTranscriber.Endpoint("scribe_v3_live", "en", dictionary).Query.Split("&keyterms=").Skip(1).Select(Uri.UnescapeDataString)];
 
     [Fact]
     public void No_key_means_no_cloud_transcription()

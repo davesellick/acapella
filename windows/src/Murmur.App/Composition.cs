@@ -189,7 +189,7 @@ public sealed class Composition : IAsyncDisposable
                 Decisions = new JevClient(keys.Jev, settings.Data.JevBaseUrl, settings.Data.JevModel),
             };
 
-            // Scribe takes 50 words and the dictionary is longer, so it gets the ones said most.
+            // Scribe takes only so many words, so when the dictionary is longer it gets the ones said most.
             // Counted off to one side, at start-up, when the dictionary changes and hourly in
             // use, because reading the history as the key goes down would hold up the dictation.
             var ranker = new KeyTermRanker(() => transcripts.Records.Select(r => r.EditedText ?? r.Text));

@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Murmur.App.Controls;
 using Murmur.App.Views;
 using Murmur.Core;
+using Murmur.Dictionary;
 using Shouldly;
 
 namespace Murmur.AppTests;
@@ -111,5 +112,64 @@ public sealed class DictionaryListTests
             suggestions.Pending.ShouldNotContain(s => s.Hear == "Sarif");
         }
         finally { window.Close(); File.Delete(path); File.Delete(suggestionsPath); }
+    }
+
+    [AvaloniaFact]
+    public void A_fix_to_a_real_word_is_offered_and_added_as_a_word_and_not_as_a_swap()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"acapella-dictionary-{Guid.NewGuid()}.txt");
+        var suggestionsPath = Path.Combine(Path.GetTempPath(), $"acapella-suggestions-{Guid.NewGuid()}.json");
+        File.WriteAllText(path, Body);
+        var file = new DictionaryFile(path);
+        var suggestions = new SuggestionStore(suggestionsPath);
+        var at = DateTimeOffset.Now;
+        suggestions.Offer("compliance", "Complyance", "…we use Complyance for the audit trail…", at, asWord: true);
+        suggestions.Offer("get", "git pull", null, at, asWord: true);   // a word the dictionary writes already
+
+        var view = new DictionaryView(file, suggestions);
+        var window = new MainWindow { Width = 1080, Height = 780 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<ContentControl>().Single(c => c.GetType() == typeof(ContentControl)).Content = view;
+            window.UpdateLayout();
+
+            DictionaryView.PendingSuggestions(suggestions, file).ShouldBe(1);
+            var list = (StackPanel)view.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Content is StackPanel).Content!;
+            var shown = list.Children[0].GetVisualDescendants().OfType<TextBlock>().ToList();
+            shown.ShouldContain(b => b.Text == "“compliance” is left alone");
+            shown.ShouldNotContain(b => b.TextDecorations != null, "nothing is swapped, so nothing is struck through");
+
+            list.Children[0].GetVisualDescendants().OfType<SgButton>().Single(b => Equals(b.Content, "Add"))
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+
+            file.Entries.ShouldContain(e => e.Kind == EntryKind.Term && e.Write == "Complyance");
+            file.Entries.ShouldNotContain(e => e.Hear == "compliance");
+        }
+        finally { window.Close(); File.Delete(path); File.Delete(suggestionsPath); }
+    }
+
+    [Xunit.Fact]
+    public void A_word_learnt_by_itself_is_listed_until_it_leaves_the_dictionary()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"acapella-dictionary-{Guid.NewGuid()}.txt");
+        var suggestionsPath = Path.Combine(Path.GetTempPath(), $"acapella-suggestions-{Guid.NewGuid()}.json");
+        try
+        {
+            var file = new DictionaryFile(path);
+            var suggestions = new SuggestionStore(suggestionsPath);
+            var at = DateTimeOffset.Now;
+            var learnt = suggestions.Offer("compliance", "Complyance", null, at, asWord: true);
+            file.Add(DictionaryEntry.Term("Complyance"));
+            suggestions.MarkLearnt(learnt.Id, at, "you made this fix 2 times", asWord: true);
+
+            DictionaryView.RecentlyLearnt(suggestions, file, at).ShouldHaveSingleItem().Write.ShouldBe("Complyance");
+
+            EditLearner.Undo(suggestions.Learnt.Single(), file, suggestions);
+            file.Entries.ShouldBeEmpty();
+            DictionaryView.RecentlyLearnt(suggestions, file, at).ShouldBeEmpty();
+        }
+        finally { File.Delete(path); File.Delete(suggestionsPath); }
     }
 }
