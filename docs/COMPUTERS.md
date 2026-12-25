@@ -11,7 +11,7 @@ in the repo and reaches every computer with the code.
 
 | Computer | OS | App | Installed build | Updated |
 |---|---|---|---|---|
-| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | faf698c | 22/12/2026 |
+| Sidgrove_9950x | Windows 11 | Windows app, signed in to sync | 7a090f5 | 25/12/2026 |
 | Sidgrove_Razer | Windows 11 | Windows app, not signed in to sync (its previous build, 3e7d572, predated sync) | 822f093 | 25/10/2026 |
 | Name not known yet: the other PC signed in to sync, seen pushing changes on 20/10/2026 | Windows | Windows app, signed in to sync | not known | not known |
 | Mac | macOS 26 | Mac app, no sync yet | not known | not known |
@@ -133,7 +133,8 @@ Remove an entry once every computer it names has had it.
   missing from all of them. The Mac needs nothing: its list goes only to Apple's own speech
   engine, where the limit of 40 is deliberate. Nothing to repair.
 - **A real word or name is no longer learnt as a swap (24/12/2026).**
-  Needed on: every Windows computer. Not installed on any of them yet.
+  Needed on: every Windows computer. Done on Sidgrove_9950x (25/12/2026); still needed on the
+  others.
   Why: the learner lives in each copy and the dictionary syncs, so one computer on an older
   build goes on turning a single fix into a swap that rewrites a real word on every one that
   syncs ("a bit more precise" came out with a name from the dictionary in it five times out of
